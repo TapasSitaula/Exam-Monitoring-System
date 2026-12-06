@@ -1,0 +1,76 @@
+import mongoose from "mongoose";
+
+// Define a schema for the cheating log
+const cheatingLogSchema = new mongoose.Schema(
+  {
+    studentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
+    universityId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "University",
+      default: null,
+      index: true,
+    },
+    noFaceCount: { type: Number, default: 0 },
+    multipleFaceCount: { type: Number, default: 0 },
+    cellPhoneCount: { type: Number, default: 0 },
+    prohibitedObjectCount: { type: Number, default: 0 },
+    // Live face does not match the enrolled face (possible impersonation).
+    faceMismatchCount: { type: Number, default: 0 },
+    audioActivityCount: { type: Number, default: 0 },
+    audioActivityEvents: [
+      {
+        startedAt: { type: Date, required: true },
+        endedAt: { type: Date },
+        durationMs: { type: Number, min: 0 },
+      },
+    ],
+
+    // Exam attempt identifier (generated when the student starts the test)
+    testId: { type: String },
+
+    // Tab / window switch detection
+    tabSwitchCount: { type: Number, default: 0 },
+    tabSwitchLimit: { type: Number, default: 5 },
+    autoSubmitted: { type: Boolean, default: false },
+    tabSwitchEvents: [
+      {
+        eventType: {
+          type: String,
+          enum: ["tab_hidden", "window_blur", "window_focus"],
+          required: true,
+        },
+        timestamp: { type: Date, required: true },
+        studentId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+      },
+    ],
+
+    examId: { type: String, required: true },
+    email: { type: String, required: true },
+    username: { type: String, required: true },
+
+    screenshots: [
+      {
+        url: { type: String, required: true },
+        type: {
+          type: String,
+          enum: ["noFace", "multipleFace", "cellPhone", "prohibitedObject", "faceMismatch", "tabSwitch"],
+          required: true,
+        },
+        detectedAt: { type: Date, default: Date.now },
+      },
+    ],
+  },
+  {
+    timestamps: true,
+  }
+);
+
+cheatingLogSchema.index({ examId: 1, universityId: 1, studentId: 1, testId: 1 });
+
+// Create a model using the schema
+const CheatingLog = mongoose.model("CheatingLog", cheatingLogSchema);
+
+export default CheatingLog;
