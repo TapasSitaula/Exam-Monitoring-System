@@ -10,7 +10,7 @@ import * as yup from 'yup';
 
 import { useDispatch, useSelector } from 'react-redux';
 
-import { useAdminLoginMutation, useLoginMutation } from './../../slices/usersApiSlice';
+import { useAdminLoginMutation } from './../../slices/usersApiSlice';
 
 import { setCredentials } from './../../slices/authSlice';
 import { toast } from 'react-toastify';
@@ -28,7 +28,7 @@ const initialUserValues = {
   password: '',
 };
 
-const Login = ({ adminPortal = false }) => {
+const Login = ({ adminPortal = true }) => {
   const formik = useFormik({
     initialValues: initialUserValues,
     validationSchema: userValidationSchema,
@@ -40,38 +40,24 @@ const Login = ({ adminPortal = false }) => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
-  const [login, { isLoading }] = useLoginMutation();
-  const [adminLogin, { isLoading: isAdminLoading }] = useAdminLoginMutation();
-  const isSubmitting = isLoading || isAdminLoading;
+  const [adminLogin, { isLoading: isSubmitting }] = useAdminLoginMutation();
 
   const { userInfo } = useSelector((state) => state.auth);
 
   useEffect(() => {
     if (userInfo) {
-      navigate(userInfo.role === 'admin' ? '/admin' : '/dashboard');
+      navigate(userInfo.role === 'admin' ? '/admin' : '/auth/admin-login');
     }
   }, [adminPortal, navigate, userInfo]);
 
   const handleSubmit = async ({ email, password }) => {
     try {
-      const loginRequest = adminPortal ? adminLogin : login;
-      const res = await loginRequest({ identifier: email, password }).unwrap();
+      const res = await adminLogin({ identifier: email, password }).unwrap();
 
       dispatch(setCredentials({ ...res }));
       formik.resetForm();
 
-      if (adminPortal) {
-        navigate('/admin');
-        return;
-      }
-
-      const redirectLocation = JSON.parse(localStorage.getItem('redirectLocation'));
-      if (redirectLocation) {
-        localStorage.removeItem('redirectLocation');
-        navigate(redirectLocation.pathname);
-      } else {
-        navigate('/');
-      }
+      navigate('/admin');
     } catch (err) {
       toast.error(err?.data?.message || err.error);
     }
@@ -172,14 +158,6 @@ const Login = ({ adminPortal = false }) => {
                           sx={{ textDecoration: 'none', color: 'primary.main' }}
                         >
                           Register first admin
-                        </Typography>
-                        <Typography
-                          component={Link}
-                          to="/auth/login"
-                          fontWeight="500"
-                          sx={{ textDecoration: 'none', color: 'primary.main', ml: 1 }}
-                        >
-                          Back to student/teacher login
                         </Typography>
                       </>
                     ) : (

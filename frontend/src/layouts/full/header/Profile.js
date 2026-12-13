@@ -42,11 +42,11 @@ const Profile = () => {
     try {
       await logoutApiCall().unwrap();
       dispatch(logout());
-      navigate('/auth/login');
+      navigate('/auth/admin-login');
     } catch (err) {
       // Even if the API call fails, clear local state so the user can log out.
       dispatch(logout());
-      navigate('/auth/login');
+      navigate('/auth/admin-login');
     }
   };
   return (
