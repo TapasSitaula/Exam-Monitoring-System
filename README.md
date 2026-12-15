@@ -56,4 +56,38 @@ Teachers use **Teacher Groups** to create sections, set or rotate section codes,
 
 ## Running locally
 
-Run `npm run dev` from the project root to start the backend and frontend. For persistent data, configure a reachable `MONGO_URL` in `backend/.env` and set `USE_IN_MEMORY_DB=false`. When in-memory mode is enabled or no Mongo URL is configured, the development server uses temporary MongoDB and data is lost when it stops.
+Install Node.js and npm, then open a terminal in the project root (the directory containing this README and the root `package.json`):
+
+```powershell
+npm install
+npm install --prefix frontend
+```
+
+### Run both services together
+
+From the project root, run:
+
+```powershell
+npm run dev
+```
+
+### Run the backend and frontend separately
+
+Open two terminals:
+
+1. In the first terminal, stay in the project root and start the backend:
+
+   ```powershell
+   npm run server
+   ```
+
+2. In the second terminal, switch to the `frontend` directory and start the frontend:
+
+   ```powershell
+   cd frontend
+   npm start
+   ```
+
+Open the frontend at [http://localhost:3000](http://localhost:3000); the backend listens at [http://localhost:5000](http://localhost:5000). Press Ctrl+C in each terminal to stop its service.
+
+The development server uses temporary in-memory MongoDB when `MONGO_URL` is unset, and data is lost when the server stops. For persistent data, configure a reachable `MONGO_URL` in `backend/.env` and set `USE_IN_MEMORY_DB=false`.
