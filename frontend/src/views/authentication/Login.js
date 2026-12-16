@@ -10,7 +10,7 @@ import * as yup from 'yup';
 
 import { useDispatch, useSelector } from 'react-redux';
 
-import { useAdminLoginMutation } from './../../slices/usersApiSlice';
+import { useAdminLoginMutation, useLoginMutation } from './../../slices/usersApiSlice';
 
 import { setCredentials } from './../../slices/authSlice';
 import { toast } from 'react-toastify';
@@ -40,24 +40,35 @@ const Login = ({ adminPortal = true }) => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
-  const [adminLogin, { isLoading: isSubmitting }] = useAdminLoginMutation();
+  const [userLogin, { isLoading: isUserSubmitting }] = useLoginMutation();
+  const [adminLogin, { isLoading: isAdminSubmitting }] = useAdminLoginMutation();
+  const isSubmitting = adminPortal ? isAdminSubmitting : isUserSubmitting;
 
   const { userInfo } = useSelector((state) => state.auth);
 
   useEffect(() => {
-    if (userInfo) {
-      navigate(userInfo.role === 'admin' ? '/admin' : '/auth/admin-login');
+    if (userInfo?.role === 'admin') {
+      navigate('/admin');
+    } else if (userInfo && adminPortal) {
+      navigate('/auth/login');
     }
   }, [adminPortal, navigate, userInfo]);
 
   const handleSubmit = async ({ email, password }) => {
     try {
-      const res = await adminLogin({ identifier: email, password }).unwrap();
+      const login = adminPortal ? adminLogin : userLogin;
+      const res = await login({ identifier: email, password }).unwrap();
 
       dispatch(setCredentials({ ...res }));
       formik.resetForm();
 
-      navigate('/admin');
+      if (res.role === 'admin') {
+        navigate('/admin');
+      } else {
+        toast.success(
+          `Signed in as ${res.role}. The ${res.role} workspace is not included in this admin-only version.`,
+        );
+      }
     } catch (err) {
       toast.error(err?.data?.message || err.error);
     }
@@ -158,6 +169,14 @@ const Login = ({ adminPortal = true }) => {
                           sx={{ textDecoration: 'none', color: 'primary.main' }}
                         >
                           Register first admin
+                        </Typography>
+                        <Typography
+                          component={Link}
+                          to="/auth/login"
+                          fontWeight="500"
+                          sx={{ textDecoration: 'none', color: 'primary.main', ml: 1 }}
+                        >
+                          Teacher or student sign in
                         </Typography>
                       </>
                     ) : (

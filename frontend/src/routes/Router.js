@@ -11,6 +11,7 @@ const HelpCenter = Loadable(lazy(() => import('../views/help/HelpCenter')));
 //Auth Routes
 const Error = Loadable(lazy(() => import('../views/authentication/Error')));
 const Login = Loadable(lazy(() => import('../views/authentication/Login')));
+const Register = Loadable(lazy(() => import('../views/authentication/Register')));
 const AdminRegister = Loadable(lazy(() => import('../views/authentication/AdminRegister')));
 const AdminRoute = Loadable(lazy(() => import('../views/authentication/AdminRoute')));
 
@@ -48,8 +49,8 @@ const Router = createBrowserRouter(
       {/* Authentication layout */}
       <Route path="/auth" element={<BlankLayout />}>
         <Route path="404" element={<Error />} />
-        <Route path="/auth/register" element={<Navigate to="/auth/admin-login" replace />} />
-        <Route path="/auth/login" element={<Navigate to="/auth/admin-login" replace />} />
+        <Route path="/auth/register" element={<Register />} />
+        <Route path="/auth/login" element={<Login />} />
         <Route path="/auth/admin-login" element={<Login adminPortal />} />
         <Route path="/auth/admin-register" element={<AdminRegister />} />
         <Route path="*" element={<Navigate to="/auth/admin-login" replace />} />
