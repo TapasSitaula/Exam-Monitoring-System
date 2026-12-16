@@ -59,7 +59,6 @@ const Header = (props) => {
   // const lgDown = useMediaQuery((theme) => theme.breakpoints.down('lg'));
   const { userInfo } = useSelector((state) => state.auth);
   const navigate = useNavigate();
-  const isStudent = userInfo?.role === 'student';
   const isTeacher = userInfo?.role === 'teacher';
   const [notificationAnchor, setNotificationAnchor] = useState(null);
   const {
@@ -130,7 +129,7 @@ const Header = (props) => {
           <IconMenu width="20" height="20" />
         </IconButton>
 
-        {(isStudent || isTeacher) && (
+        {isTeacher && (
           <>
             <IconButton
               size="large"

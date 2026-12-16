@@ -183,6 +183,10 @@ const registerUser = asyncHandler(async (req, res) => {
       throw new Error("Invalid or inactive university code.");
     }
   }
+  if (role === "teacher" && !university) {
+    res.status(400);
+    throw new Error("Enter the university signup code provided by your administrator.");
+  }
 
   let normalizedStudentId = "";
   let normalizedTeacherId = "";
@@ -231,7 +235,7 @@ const registerUser = asyncHandler(async (req, res) => {
   res.status(201).json({
     ...publicUserFields(user),
     message: role === "teacher"
-      ? "Registration submitted. Your account is pending administrator approval."
+      ? "Registration submitted. An administrator will approve your account and assign it to a teacher group."
       : "Registration submitted. Join a student group and wait for teacher approval.",
   });
 });

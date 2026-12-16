@@ -3,8 +3,6 @@ import {
   Box,
   Typography,
   Autocomplete,
-  Select,
-  MenuItem,
   Button,
   IconButton,
   InputAdornment,
@@ -248,89 +246,45 @@ const AuthRegister = ({
             // onChange={onConfirmPasswordChange} // Call the callback function on change
             //   size="small"
           />
-          <Typography
-            variant="subtitle1"
-            fontWeight={600}
-            component="label"
-            htmlFor="role"
-            mb="5px"
-            mt="10px"
-          >
-            Role
+          <Typography variant="subtitle1" fontWeight={600} component="label" htmlFor="universityCode" mb="5px" mt="10px">
+            University Signup Code
           </Typography>
-          <Select
-            id="role"
-            name="role"
-            required
-            displayEmpty
-            value={values.role}
+          <CustomTextField
+            id="universityCode"
+            name="universityCode"
+            variant="outlined"
+            placeholder="Enter the code from your administrator"
+            value={values.universityCode}
             onChange={handleChange}
             onBlur={handleBlur}
-            error={!!(touched.role && errors.role)}
-          >
-            <MenuItem value="student">Student</MenuItem>
-            <MenuItem value="teacher">Teacher</MenuItem>
-          </Select>
-          {values.role === 'student' && (
-            <>
-              <Typography
-                variant="subtitle1"
-                fontWeight={600}
-                component="label"
-                htmlFor="studentId"
-                mb="5px"
-                mt="10px"
-              >
-                Student ID
-              </Typography>
-              <CustomTextField
-                id="studentId"
-                name="studentId"
-                variant="outlined"
-                placeholder="Enter Your Student ID"
-                value={values.studentId}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                error={touched.studentId && errors.studentId ? true : false}
-                helperText={touched.studentId && errors.studentId ? errors.studentId : null}
-                required
-                fullWidth
-              />
-              <Typography variant="caption" color="textSecondary">
-                After registration, sign in, join a student section with its code, and wait for teacher approval.
-              </Typography>
-            </>
-          )}
-          {values.role === 'teacher' && (
-            <>
-              <Typography
-                variant="subtitle1"
-                fontWeight={600}
-                component="label"
-                htmlFor="teacherId"
-                mb="5px"
-                mt="10px"
-              >
-                Teacher ID
-              </Typography>
-              <CustomTextField
-                id="teacherId"
-                name="teacherId"
-                variant="outlined"
-                placeholder="Enter your Teacher ID"
-                value={values.teacherId}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                error={Boolean(touched.teacherId && errors.teacherId)}
-                helperText={touched.teacherId && errors.teacherId ? errors.teacherId : null}
-                required
-                fullWidth
-              />
-              <Typography variant="caption" color="textSecondary">
-                Your account requires administrator approval. After approval, your university join code will arrive in Notifications.
-              </Typography>
-            </>
-          )}
+            error={Boolean(touched.universityCode && errors.universityCode)}
+            helperText={
+              touched.universityCode && errors.universityCode
+                ? errors.universityCode
+                : 'Enter the shared university code created by your administrator.'
+            }
+            required
+            fullWidth
+          />
+          <Typography variant="subtitle1" fontWeight={600} component="label" htmlFor="teacherId" mb="5px" mt="10px">
+            Teacher ID
+          </Typography>
+          <CustomTextField
+            id="teacherId"
+            name="teacherId"
+            variant="outlined"
+            placeholder="Enter your Teacher ID"
+            value={values.teacherId}
+            onChange={handleChange}
+            onBlur={handleBlur}
+            error={Boolean(touched.teacherId && errors.teacherId)}
+            helperText={touched.teacherId && errors.teacherId ? errors.teacherId : null}
+            required
+            fullWidth
+          />
+          <Typography variant="caption" color="textSecondary">
+            Your account requires administrator approval before you can sign in.
+          </Typography>
           <SelfieEnrollment value={faceEnrollment} onChange={onEnrollmentChange} />
         </Stack>
         <Button

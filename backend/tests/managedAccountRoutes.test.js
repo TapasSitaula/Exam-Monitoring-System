@@ -8,6 +8,7 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import User from "../models/userModel.js";
 import University from "../models/universityModel.js";
 import { hashUniversityCode } from "../utils/universityCode.js";
+import ensureTeacherGroupMembershipIndexes from "../utils/ensureTeacherGroupMembershipIndexes.js";
 import TeacherGroup from "../models/teacherGroupModel.js";
 import TeacherGroupMembership from "../models/teacherGroupMembershipModel.js";
 import StudentGroup from "../models/studentGroupModel.js";
@@ -29,6 +30,7 @@ let assignedStudentGroup;
 before(async () => {
   memoryServer = await MongoMemoryServer.create();
   await mongoose.connect(memoryServer.getUri());
+  await ensureTeacherGroupMembershipIndexes();
 
   const teacher = await User.create({
     name: "Test Teacher",

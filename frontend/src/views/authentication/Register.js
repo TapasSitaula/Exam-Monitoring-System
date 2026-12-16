@@ -33,17 +33,9 @@ const userValidationSchema = yup.object({
     .string()
     .required('Confirm Password is required')
     .oneOf([yup.ref('password'), null], 'Password must match'),
-  role: yup.string().oneOf(['student', 'teacher'], 'Invalid role').required('Role is required'),
-  studentId: yup.string().when('role', {
-    is: 'student',
-    then: (schema) => schema.required('Student ID is required'),
-    otherwise: (schema) => schema.notRequired(),
-  }),
-  teacherId: yup.string().when('role', {
-    is: 'teacher',
-    then: (schema) => schema.trim().required('Teacher ID is required'),
-    otherwise: (schema) => schema.notRequired(),
-  }),
+  role: yup.string().oneOf(['teacher'], 'Invalid role').required('Role is required'),
+  universityCode: yup.string().trim().required('University signup code is required'),
+  teacherId: yup.string().trim().required('Teacher ID is required'),
 });
 const initialUserValues = {
   name: '',
@@ -52,8 +44,8 @@ const initialUserValues = {
   phoneNumber: '',
   password: '',
   confirm_password: '',
-  role: 'student',
-  studentId: '',
+  role: 'teacher',
+  universityCode: '',
   teacherId: '',
 };
 
@@ -88,7 +80,7 @@ const Register = () => {
     password,
     confirm_password,
     role,
-    studentId,
+    universityCode,
     teacherId,
   }) => {
     if (!Array.isArray(faceEnrollment?.descriptor) || faceEnrollment.descriptor.length !== 128) {
@@ -123,8 +115,8 @@ const Register = () => {
         countryCode,
         password,
         role,
-        studentId: role === 'student' ? studentId : '',
-        teacherId: role === 'teacher' ? teacherId : '',
+        universityCode: universityCode.trim(),
+        teacherId,
         faceDescriptor: faceEnrollment.descriptor,
         facePhotoUrl: faceEnrollment.photoUrl || '',
       };
@@ -134,9 +126,7 @@ const Register = () => {
 
       if (res.status === 'pending') {
         toast.success(
-          role === 'teacher'
-            ? 'Registration submitted. An administrator must approve your account and send a university invitation.'
-            : "Account created. Sign in, join your teacher's section with its code, and wait for approval.",
+          'Registration submitted. An administrator must approve your account and assign you to a teacher group.',
         );
         navigate('/auth/login');
         return;
@@ -158,10 +148,54 @@ const Register = () => {
 
   return (
     <PageContainer title="Register" description="this is Register page">
-      <Box sx={{ minHeight: '100vh', p: { xs: 0, md: 3 }, bgcolor: '#F7F8FC' }}>
+      <Box
+        sx={{
+          minHeight: '100vh',
+          position: 'relative',
+          isolation: 'isolate',
+          p: { xs: 0, md: 3 },
+          bgcolor: '#F7F8FC',
+          background:
+            'radial-gradient(circle at 8% 18%, rgba(59,130,246,.16), transparent 28%), radial-gradient(circle at 92% 78%, rgba(99,102,241,.14), transparent 30%), #F7F8FC',
+          '&::before': {
+            content: '""',
+            position: 'absolute',
+            zIndex: 0,
+            pointerEvents: 'none',
+            width: { xs: 260, md: 520 },
+            height: { xs: 260, md: 520 },
+            right: { xs: -130, md: '5%' },
+            top: { xs: 40, md: '12%' },
+            borderRadius: '50%',
+            background:
+              'radial-gradient(circle at 32% 28%, rgba(255,255,255,.92), rgba(129,140,248,.58) 19%, rgba(79,70,229,.2) 48%, rgba(79,70,229,0) 72%)',
+            boxShadow: 'inset -28px -34px 72px rgba(49,46,129,.17), 0 38px 100px rgba(79,70,229,.15)',
+            transform: 'perspective(900px) rotateX(22deg) rotateY(24deg)',
+            animation: 'register-orb-float 16s ease-in-out infinite',
+          },
+          '&::after': {
+            content: '""',
+            position: 'absolute',
+            zIndex: 0,
+            inset: 0,
+            pointerEvents: 'none',
+            opacity: 0.32,
+            backgroundImage:
+              'linear-gradient(rgba(49,46,129,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(49,46,129,.05) 1px, transparent 1px)',
+            backgroundSize: '44px 44px',
+            maskImage: 'linear-gradient(135deg, black, transparent 78%)',
+          },
+          '@keyframes register-orb-float': {
+            '0%, 100%': { transform: 'perspective(900px) translate3d(0, 0, 0) rotateX(22deg) rotateY(24deg)' },
+            '50%': { transform: 'perspective(900px) translate3d(-18px, 16px, 0) rotateX(30deg) rotateY(14deg)' },
+          },
+        }}
+      >
         <Grid
           container
           sx={{
+            position: 'relative',
+            zIndex: 1,
             minHeight: '100vh',
             maxWidth: 1440,
             mx: 'auto',
@@ -417,6 +451,12 @@ const Register = () => {
                   from: { opacity: 0, transform: 'translateY(12px)' },
                   to: { opacity: 1, transform: 'translateY(0)' },
                 },
+                transform: 'perspective(1400px) rotateY(1deg)',
+                transition: 'transform 320ms ease, box-shadow 320ms ease',
+                '&:hover': {
+                  transform: 'perspective(1400px) translateY(-3px) rotateY(0deg)',
+                  boxShadow: '0 20px 55px rgba(18, 59, 69, 0.12)',
+                },
               }}
             >
               <Typography variant="h4" component="h2" fontWeight={700} mb={0.5}>
@@ -431,7 +471,7 @@ const Register = () => {
                     isSubmitting={isLoading}
                     subtext={
                       <Typography variant="subtitle1" textAlign="center" color="textSecondary" mb={1}>
-                        Choose your role and enter your account details.
+                        Enter your teacher account details.
                       </Typography>
                     }
                     subtitle={

@@ -3,8 +3,7 @@ import { useSelector } from 'react-redux';
 
 const PrivateRoute = () => {
   const { userInfo } = useSelector((state) => state.auth);
-  return userInfo?.role === 'admin'
-    ? <Outlet />
-    : <Navigate to="/auth/admin-login" replace />;
+  const isAllowedRole = userInfo?.role === 'teacher' || userInfo?.role === 'admin';
+  return isAllowedRole ? <Outlet /> : <Navigate to="/auth/login" replace />;
 };
 export default PrivateRoute;

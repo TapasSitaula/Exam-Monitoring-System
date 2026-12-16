@@ -14,7 +14,7 @@ import {
   useAdminRotateStudentGroupCodeMutation,
   useCreateTeacherGroupMutation,
   useGetAdminTeacherGroupsQuery,
-  useInviteTeacherToGroupMutation,
+  useAssignTeacherToGroupMutation,
 } from '../../slices/groupApiSlice';
 import { useGetAdminUsersQuery, useGetUniversitiesQuery } from '../../slices/adminApiSlice';
 
@@ -23,7 +23,7 @@ const AdminTeacherGroupsPanel = () => {
   const { data: universities = [] } = useGetUniversitiesQuery();
   const { data: teachers = [] } = useGetAdminUsersQuery({ role: 'teacher' });
   const [createGroup, { isLoading: isCreating }] = useCreateTeacherGroupMutation();
-  const [inviteTeacher, { isLoading: isInviting }] = useInviteTeacherToGroupMutation();
+  const [assignTeacher, { isLoading: isAssigning }] = useAssignTeacherToGroupMutation();
   const [rotateSectionCode, { isLoading: isRotatingCode }] = useAdminRotateStudentGroupCodeMutation();
   const [form, setForm] = useState({ name: '', universityId: '' });
   const [selectedTeachers, setSelectedTeachers] = useState({});
@@ -42,18 +42,18 @@ const AdminTeacherGroupsPanel = () => {
     }
   };
 
-  const approveAndInvite = async (groupId) => {
+  const approveAndAssign = async (groupId) => {
     const teacherId = selectedTeachers[groupId];
     if (!teacherId) {
       toast.error('Choose a teacher first.');
       return;
     }
     try {
-      const result = await inviteTeacher({ groupId, teacherId }).unwrap();
+      const result = await assignTeacher({ groupId, teacherId }).unwrap();
       setSelectedTeachers({ ...selectedTeachers, [groupId]: '' });
       toast.success(result.message);
     } catch (error) {
-      toast.error(error?.data?.message || 'Unable to approve and invite this teacher.');
+      toast.error(error?.data?.message || 'Unable to approve and assign this teacher.');
     }
   };
 
@@ -78,7 +78,7 @@ const AdminTeacherGroupsPanel = () => {
           <Stack component="form" spacing={2} onSubmit={create}>
             <Typography variant="h5">Create a teacher group</Typography>
             <Alert severity="info">
-              Choose a university, create a group, then approve teachers by sending a personal one-time invitation.
+              Teachers enter the shared university signup code during registration. Approve and assign registered teachers here.
             </Alert>
             <TextField
               label="Teacher group name"
@@ -144,10 +144,10 @@ const AdminTeacherGroupsPanel = () => {
                 </TextField>
                 <Button
                   variant="contained"
-                  disabled={isInviting || !selectedTeachers[group._id]}
-                  onClick={() => approveAndInvite(group._id)}
+                  disabled={isAssigning || !selectedTeachers[group._id]}
+                  onClick={() => approveAndAssign(group._id)}
                 >
-                  Approve &amp; invite
+                  Approve &amp; assign
                 </Button>
               </Stack>
               <Stack spacing={1}>
@@ -155,7 +155,6 @@ const AdminTeacherGroupsPanel = () => {
                 {group.teachers?.length ? group.teachers.map((teacher) => (
                   <Typography key={teacher._id} variant="body2">
                     {teacher.name} ({teacher.email}) · {teacher.membershipStatus}
-                    {teacher.codeHint ? ` · invite code ends ${teacher.codeHint}` : ''}
                   </Typography>
                 )) : <Typography variant="body2" color="text.secondary">No teachers assigned yet.</Typography>}
               </Stack>

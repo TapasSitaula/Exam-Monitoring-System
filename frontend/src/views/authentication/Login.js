@@ -10,9 +10,13 @@ import * as yup from 'yup';
 
 import { useDispatch, useSelector } from 'react-redux';
 
-import { useAdminLoginMutation, useLoginMutation } from './../../slices/usersApiSlice';
+import {
+  useAdminLoginMutation,
+  useLoginMutation,
+  useLogoutMutation,
+} from './../../slices/usersApiSlice';
 
-import { setCredentials } from './../../slices/authSlice';
+import { logout, setCredentials } from './../../slices/authSlice';
 import { toast } from 'react-toastify';
 import Loader from './Loader';
 
@@ -28,7 +32,7 @@ const initialUserValues = {
   password: '',
 };
 
-const Login = ({ adminPortal = true }) => {
+const Login = ({ adminPortal = false }) => {
   const formik = useFormik({
     initialValues: initialUserValues,
     validationSchema: userValidationSchema,
@@ -40,34 +44,49 @@ const Login = ({ adminPortal = true }) => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
-  const [userLogin, { isLoading: isUserSubmitting }] = useLoginMutation();
-  const [adminLogin, { isLoading: isAdminSubmitting }] = useAdminLoginMutation();
-  const isSubmitting = adminPortal ? isAdminSubmitting : isUserSubmitting;
+  const [login, { isLoading }] = useLoginMutation();
+  const [adminLogin, { isLoading: isAdminLoading }] = useAdminLoginMutation();
+  const [logoutUser] = useLogoutMutation();
+  const isSubmitting = isLoading || isAdminLoading;
 
   const { userInfo } = useSelector((state) => state.auth);
 
   useEffect(() => {
-    if (userInfo?.role === 'admin') {
-      navigate('/admin');
-    } else if (userInfo && adminPortal) {
-      navigate('/auth/login');
+    if (userInfo?.role === 'student') {
+      dispatch(logout());
+      toast.info('Student access is not available in this version. Sign in with a teacher account.');
+      return;
     }
-  }, [adminPortal, navigate, userInfo]);
+    if (userInfo) {
+      navigate(userInfo.role === 'admin' ? '/admin' : '/dashboard');
+    }
+  }, [adminPortal, dispatch, navigate, userInfo]);
 
   const handleSubmit = async ({ email, password }) => {
     try {
-      const login = adminPortal ? adminLogin : userLogin;
-      const res = await login({ identifier: email, password }).unwrap();
+      const loginRequest = adminPortal ? adminLogin : login;
+      const res = await loginRequest({ identifier: email, password }).unwrap();
+
+      if (!adminPortal && res.role === 'student') {
+        await logoutUser().unwrap();
+        toast.error('Student access has been removed. Please sign in with a teacher account.');
+        return;
+      }
 
       dispatch(setCredentials({ ...res }));
       formik.resetForm();
 
-      if (res.role === 'admin') {
+      if (adminPortal) {
         navigate('/admin');
+        return;
+      }
+
+      const redirectLocation = JSON.parse(localStorage.getItem('redirectLocation'));
+      if (redirectLocation) {
+        localStorage.removeItem('redirectLocation');
+        navigate(redirectLocation.pathname);
       } else {
-        toast.success(
-          `Signed in as ${res.role}. The ${res.role} workspace is not included in this admin-only version.`,
-        );
+        navigate('/');
       }
     } catch (err) {
       toast.error(err?.data?.message || err.error);
@@ -83,15 +102,51 @@ const Login = ({ adminPortal = true }) => {
           boxSizing: 'border-box',
           display: 'grid',
           placeItems: 'center',
+          position: 'relative',
+          overflow: 'hidden',
+          isolation: 'isolate',
           px: { xs: 2, sm: 3 },
           py: 3,
           background:
-            'radial-gradient(circle at 18% 12%, rgba(99,102,241,.14), transparent 24%), radial-gradient(circle at 82% 88%, rgba(79,70,229,.08), transparent 28%), #F7F8FC',
+            'radial-gradient(circle at 18% 12%, rgba(99,102,241,.18), transparent 24%), radial-gradient(circle at 82% 88%, rgba(79,70,229,.12), transparent 28%), #F7F8FC',
+          '&::before': {
+            content: '""',
+            position: 'absolute',
+            zIndex: 0,
+            pointerEvents: 'none',
+            width: { xs: 260, md: 480 },
+            height: { xs: 260, md: 480 },
+            top: { xs: -100, md: -150 },
+            left: { xs: -100, md: '8%' },
+            borderRadius: '48% 52% 62% 38% / 42% 38% 62% 58%',
+            background:
+              'radial-gradient(circle at 32% 28%, rgba(255,255,255,.95), rgba(165,180,252,.72) 18%, rgba(99,102,241,.28) 46%, rgba(79,70,229,0) 72%)',
+            boxShadow: 'inset -25px -30px 70px rgba(49,46,129,.16), 0 35px 90px rgba(79,70,229,.16)',
+            transform: 'perspective(900px) rotateX(24deg) rotateY(-22deg)',
+            animation: 'auth-sphere-float 14s ease-in-out infinite',
+          },
+          '&::after': {
+            content: '""',
+            position: 'absolute',
+            zIndex: 0,
+            inset: 0,
+            pointerEvents: 'none',
+            opacity: 0.4,
+            backgroundImage:
+              'linear-gradient(rgba(79,70,229,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(79,70,229,.045) 1px, transparent 1px)',
+            backgroundSize: '42px 42px',
+            maskImage: 'linear-gradient(to bottom, black, transparent 92%)',
+          },
+          '@keyframes auth-sphere-float': {
+            '0%, 100%': { transform: 'perspective(900px) translate3d(0, 0, 0) rotateX(24deg) rotateY(-22deg)' },
+            '50%': { transform: 'perspective(900px) translate3d(18px, -16px, 0) rotateX(30deg) rotateY(-12deg)' },
+          },
         }}
       >
         <Card
           elevation={0}
           sx={{
+            position: 'relative',
             zIndex: 1,
             width: '100%',
             maxWidth: 980,
@@ -104,8 +159,9 @@ const Login = ({ adminPortal = true }) => {
             boxShadow: adminPortal
               ? '0 26px 78px rgba(18, 30, 48, .24)'
               : '0 24px 70px rgba(30,41,59,.14)',
-            transition: 'transform 240ms ease, box-shadow 240ms ease',
-            '&:hover': { transform: 'translateY(-2px)' },
+            transform: 'perspective(1400px) rotateY(-1deg)',
+            transition: 'transform 320ms ease, box-shadow 320ms ease',
+            '&:hover': { transform: 'perspective(1400px) translateY(-3px) rotateY(0deg)' },
           }}
         >
           <Box
@@ -176,7 +232,7 @@ const Login = ({ adminPortal = true }) => {
                           fontWeight="500"
                           sx={{ textDecoration: 'none', color: 'primary.main', ml: 1 }}
                         >
-                          Teacher or student sign in
+                          Back to teacher login
                         </Typography>
                       </>
                     ) : (

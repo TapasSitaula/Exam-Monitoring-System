@@ -25,7 +25,7 @@ const getAdminTeacherGroups = asyncHandler(async (_req, res) => {
     groups.map(async (group) => {
       const members = await TeacherGroupMembership.find({ teacherGroupId: group._id })
         .populate("teacherId", "name email status")
-        .select("teacherId status codeHint createdAt acceptedAt")
+        .select("teacherId status createdAt acceptedAt")
         .lean();
       const studentGroups = await StudentGroup.find({
         teacherGroupId: group._id,
@@ -42,7 +42,6 @@ const getAdminTeacherGroups = asyncHandler(async (_req, res) => {
           .map((member) => ({
             ...member.teacherId,
             membershipStatus: member.status,
-            codeHint: member.codeHint,
             invitedAt: member.createdAt,
             acceptedAt: member.acceptedAt,
           })),
@@ -88,7 +87,7 @@ const createTeacherGroup = asyncHandler(async (req, res) => {
   });
 });
 
-const inviteTeacherToGroup = asyncHandler(async (req, res) => {
+const assignTeacherToGroup = asyncHandler(async (req, res) => {
   const group = await TeacherGroup.findOne({ _id: req.params.groupId, isActive: true });
   if (!group) {
     res.status(404);
@@ -101,7 +100,7 @@ const inviteTeacherToGroup = asyncHandler(async (req, res) => {
   }
   if (teacher.status === "blocked") {
     res.status(409);
-    throw new Error("A blocked teacher cannot be approved or invited.");
+    throw new Error("A blocked teacher cannot be approved or assigned.");
   }
   if (
     teacher.universityId &&
@@ -120,13 +119,12 @@ const inviteTeacherToGroup = asyncHandler(async (req, res) => {
     throw new Error("This teacher has already joined the teacher group.");
   }
 
-  const code = createJoinCode("TEACHER");
   if (membership) {
-    membership.inviteCodeHash = hashUniversityCode(code);
-    membership.codeHint = code.slice(-4);
-    membership.status = "invited";
+    membership.inviteCodeHash = undefined;
+    membership.codeHint = "";
+    membership.status = "active";
     membership.invitedBy = req.user._id;
-    membership.acceptedAt = null;
+    membership.acceptedAt = new Date();
     await membership.save();
     await Notification.deleteMany({
       userId: teacher._id,
@@ -138,24 +136,23 @@ const inviteTeacherToGroup = asyncHandler(async (req, res) => {
       teacherId: teacher._id,
       teacherGroupId: group._id,
       universityId: group.universityId,
-      inviteCodeHash: hashUniversityCode(code),
-      codeHint: code.slice(-4),
-      status: "invited",
+      status: "active",
       invitedBy: req.user._id,
+      acceptedAt: new Date(),
     });
   }
 
+  teacher.universityId = group.universityId;
   teacher.status = "active";
   await teacher.save();
   const university = await University.findById(group.universityId).select("name");
   await Notification.create({
     userId: teacher._id,
-    type: "teacher_group_invite",
-    title: "Join your university and teacher group",
-    message: `You are approved to join ${university.name} / ${group.name}. Enter this one-time code in Join University: ${code}`,
-    href: "/join-university",
+    type: "teacher_group_approved",
+    title: "Teacher account approved",
+    message: `You have been approved to join ${university.name} / ${group.name}. You can now sign in.`,
+    href: "/teacher-groups",
     data: {
-      code,
       teacherGroupMembershipId: membership._id.toString(),
       teacherGroupId: group._id.toString(),
       universityId: group.universityId.toString(),
@@ -167,9 +164,8 @@ const inviteTeacherToGroup = asyncHandler(async (req, res) => {
     teacherName: teacher.name,
     teacherGroupId: group._id,
     universityId: group.universityId,
-    codeHint: membership.codeHint,
     status: membership.status,
-    message: "Teacher approved. A one-time university join code was sent to their notifications.",
+    message: "Teacher approved and assigned to the teacher group.",
   });
 });
 
@@ -631,7 +627,7 @@ const approveGroupStudent = asyncHandler(async (req, res) => {
 export {
   getAdminTeacherGroups,
   createTeacherGroup,
-  inviteTeacherToGroup,
+  assignTeacherToGroup,
   getMyGroups,
   joinUniversity,
   createStudentGroup,

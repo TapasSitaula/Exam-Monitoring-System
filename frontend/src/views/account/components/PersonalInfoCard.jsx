@@ -39,7 +39,6 @@ const PersonalInfoCard = ({
     name: fullName,
     email,
     phoneNumber,
-    studentId,
     teacherId,
     role,
     createdAt,
@@ -151,7 +150,7 @@ const PersonalInfoCard = ({
             )}
           </Grid>
 
-          {/* Read-only fields (email / studentId / role cannot be edited) */}
+          {/* Read-only fields (email / Teacher ID / role cannot be edited) */}
           <Grid item xs={12} sm={6}>
             <InfoRow label="Email Address" value={email} />
           </Grid>
@@ -159,7 +158,7 @@ const PersonalInfoCard = ({
             <InfoRow label="Phone Number" value={phoneNumber || 'Not set'} />
           </Grid>
           <Grid item xs={12} sm={6}>
-            <InfoRow label={role === 'teacher' ? 'Teacher ID' : 'Student ID'} value={role === 'teacher' ? teacherId : studentId} />
+            <InfoRow label="Teacher ID" value={teacherId} />
           </Grid>
           <Grid item xs={12} sm={6}>
             <InfoRow label="Role" value={formatRole(role)} />

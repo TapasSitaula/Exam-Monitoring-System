@@ -1,8 +1,58 @@
-import { IconHelpCircle, IconShieldLock } from '@tabler/icons-react';
+import {
+  IconLayoutDashboard,
+  IconMoodHappy,
+  IconUserPlus,
+  IconHelpCircle,
+  IconShieldLock,
+  IconUsersGroup,
+} from '@tabler/icons-react';
 
 import { uniqueId } from 'lodash';
 
 const Menuitems = [
+  {
+    navlabel: true,
+    subheader: 'Home',
+  },
+
+  {
+    id: uniqueId(),
+    title: 'Dashboard',
+    icon: IconLayoutDashboard,
+    href: '/dashboard',
+  },
+  {
+    navlabel: true,
+    subheader: 'Community',
+  },
+  {
+    id: uniqueId(),
+    title: 'Profiles & Feedback',
+    icon: IconUsersGroup,
+    href: '/profiles',
+  },
+  {
+    navlabel: true,
+    subheader: 'Teacher',
+  },
+  {
+    id: uniqueId(),
+    title: 'Create Exam',
+    icon: IconMoodHappy,
+    href: '/create-exam',
+  },
+  {
+    id: uniqueId(),
+    title: 'Exam Logs',
+    icon: IconUserPlus,
+    href: '/exam-log',
+  },
+  {
+    id: uniqueId(),
+    title: 'Teacher Groups',
+    icon: IconUsersGroup,
+    href: '/teacher-groups',
+  },
   {
     navlabel: true,
     subheader: 'Administration',
@@ -23,18 +73,6 @@ const Menuitems = [
     icon: IconHelpCircle,
     href: '/help',
   },
-  // {
-  //   id: uniqueId(),
-  //   title: 'Exam  Sale comp',
-  //   icon: IconPlayerPlayFilled,
-  //   href: '/generate-report',
-  // },
-  // {
-  //   id: uniqueId(),
-  //   title: 'Sample Page',
-  //   icon: IconAperture,
-  //   href: '/sample-page',
-  // },
 ];
 
 export default Menuitems;

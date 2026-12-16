@@ -2,60 +2,66 @@ import React, { lazy } from 'react';
 import { Navigate, Route, createBrowserRouter, createRoutesFromElements } from 'react-router-dom';
 import Loadable from '../layouts/full/shared/loadable/Loadable';
 
-/* ***Layouts**** */
 const BlankLayout = Loadable(lazy(() => import('../layouts/blank/BlankLayout')));
 const FullLayout = Loadable(lazy(() => import('../layouts/full/FullLayout')));
-
-/* ****Pages***** */
 const HelpCenter = Loadable(lazy(() => import('../views/help/HelpCenter')));
-//Auth Routes
 const Error = Loadable(lazy(() => import('../views/authentication/Error')));
-const Login = Loadable(lazy(() => import('../views/authentication/Login')));
 const Register = Loadable(lazy(() => import('../views/authentication/Register')));
+const Login = Loadable(lazy(() => import('../views/authentication/Login')));
+const ForgotPassword = Loadable(lazy(() => import('../views/authentication/ForgotPassword')));
 const AdminRegister = Loadable(lazy(() => import('../views/authentication/AdminRegister')));
 const AdminRoute = Loadable(lazy(() => import('../views/authentication/AdminRoute')));
-
-// Account Routes
+const PrivateRoute = Loadable(lazy(() => import('../views/authentication/PrivateRoute')));
+const TeacherRoute = Loadable(lazy(() => import('../views/authentication/TeacherRoute')));
 const MyAccount = Loadable(lazy(() => import('../views/account/MyAccount')));
 const ChangePassword = Loadable(lazy(() => import('../views/account/ChangePassword')));
-
-const AdminDashboard = Loadable(lazy(() => import('./../views/admin/AdminDashboard')));
-const PrivateRoute = Loadable(lazy(() => import('../views/authentication/PrivateRoute')));
+const CreateExamPage = Loadable(lazy(() => import('../views/teacher/CreateExamPage')));
+const ExamLogPage = Loadable(lazy(() => import('../views/teacher/ExamLogPage')));
+const TeacherDashboard = Loadable(lazy(() => import('../views/teacher/TeacherDashboard')));
+const TeacherGroupsPage = Loadable(lazy(() => import('../views/groups/TeacherGroupsPage')));
+const JoinUniversityPage = Loadable(lazy(() => import('../views/groups/JoinUniversityPage')));
+const ResourcesPage = Loadable(lazy(() => import('../views/groups/ResourcesPage')));
+const ProfileDirectoryPage = Loadable(lazy(() => import('../views/profiles/ProfileDirectoryPage')));
+const AdminDashboard = Loadable(lazy(() => import('../views/admin/AdminDashboard')));
 
 const Router = createBrowserRouter(
   createRoutesFromElements(
-    // Every router we create will now go in here as
-    // they going to be child of our main App component
     <>
-      {/* // Private Routes */}
-      <Route path="" element={<PrivateRoute />}>
-        {/* // Main layout */}
+      <Route element={<PrivateRoute />}>
         <Route path="/" element={<FullLayout />}>
-          <Route index={true} path="/" element={<Navigate to="/admin" />} />
-          <Route path="/help" element={<HelpCenter />} />
-          <Route path="" element={<AdminRoute />}>
-            <Route path="/admin" exact={true} element={<AdminDashboard />} />
+          <Route index element={<Navigate to="/dashboard" replace />} />
+          <Route path="help" element={<HelpCenter />} />
+          <Route element={<TeacherRoute />}>
+            <Route path="dashboard" element={<TeacherDashboard />} />
+            <Route path="join-university" element={<JoinUniversityPage />} />
+            <Route path="resources" element={<ResourcesPage />} />
+            <Route path="profiles" element={<ProfileDirectoryPage />} />
+            <Route path="create-exam" element={<CreateExamPage />} />
+            <Route path="exam-log" element={<ExamLogPage />} />
+            <Route path="teacher-groups" element={<TeacherGroupsPage />} />
+          </Route>
+          <Route element={<AdminRoute />}>
+            <Route path="admin" element={<AdminDashboard />} />
           </Route>
         </Route>
       </Route>
-      {/* User account routes (protected) */}
+
       <Route path="/user" element={<PrivateRoute />}>
-        <Route path="" element={<FullLayout />}>
-          <Route path="account" exact={true} element={<MyAccount />} />
-          <Route path="change-password" exact={true} element={<ChangePassword />} />
+        <Route element={<FullLayout />}>
+          <Route path="account" element={<MyAccount />} />
+          <Route path="change-password" element={<ChangePassword />} />
         </Route>
       </Route>
 
-      {/* Authentication layout */}
       <Route path="/auth" element={<BlankLayout />}>
         <Route path="404" element={<Error />} />
-        <Route path="/auth/register" element={<Register />} />
-        <Route path="/auth/login" element={<Login />} />
-        <Route path="/auth/admin-login" element={<Login adminPortal />} />
-        <Route path="/auth/admin-register" element={<AdminRegister />} />
-        <Route path="*" element={<Navigate to="/auth/admin-login" replace />} />
+        <Route path="register" element={<Register />} />
+        <Route path="login" element={<Login />} />
+        <Route path="admin-login" element={<Login adminPortal />} />
+        <Route path="admin-register" element={<AdminRegister />} />
+        <Route path="forgot-password" element={<ForgotPassword />} />
       </Route>
-      <Route path="*" element={<Navigate to="/admin" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </>,
   ),
 );
