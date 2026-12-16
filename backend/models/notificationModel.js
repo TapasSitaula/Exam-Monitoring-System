@@ -12,7 +12,6 @@ const notificationSchema = new mongoose.Schema(
       type: String,
       enum: [
         "teacher_group_invite",
-        "teacher_group_approved",
         "student_group_join",
         "student_group_approved",
         "exam_published",

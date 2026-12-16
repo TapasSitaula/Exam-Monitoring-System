@@ -31,7 +31,6 @@ import resourceRoutes from "../routes/resourceRoutes.js";
 import profileRoutes from "../routes/profileRoutes.js";
 import { errorHandler, notFound } from "../middleware/errorMiddleware.js";
 import { hashUniversityCode } from "../utils/universityCode.js";
-import ensureTeacherGroupMembershipIndexes from "../utils/ensureTeacherGroupMembershipIndexes.js";
 
 process.env.JWT_SECRET = "admin-tenant-route-test-secret";
 process.env.ADMIN_BOOTSTRAP_KEY = "test-only-protected-bootstrap-key";
@@ -59,7 +58,6 @@ const reviewPhoto = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2Q==";
 before(async () => {
   memoryServer = await MongoMemoryServer.create();
   await mongoose.connect(memoryServer.getUri());
-  await ensureTeacherGroupMembershipIndexes();
   const app = express();
   app.use(express.json());
   app.use(cookieParser());
@@ -90,7 +88,7 @@ after(async () => {
   if (memoryServer) await memoryServer.stop();
 });
 
-test("uses the shared university signup code and assigns teachers without invitation codes", async () => {
+test("bootstraps an admin, issues shared university codes, and isolates exams", async () => {
   const rejectedBootstrap = await request("/api/admin/bootstrap", {
     method: "POST",
     body: {
@@ -222,32 +220,22 @@ test("uses the shared university signup code and assigns teachers without invita
   });
   assert.equal(adminApproval.status, 200);
 
-  const teacherRegistrationDetails = {
-    name: "North Teacher",
-    email: "north-teacher@example.com",
-    phoneNumber: "+14155550101",
-    password: "teacher-password-123",
-    role: "teacher",
-    teacherId: "T-NORTH-001",
-    faceDescriptor: Array(128).fill(0.1),
-  };
-  const teacherSignupWithoutUniversityCode = await request("/api/users", {
-    method: "POST",
-    body: teacherRegistrationDetails,
-  });
-  assert.equal(teacherSignupWithoutUniversityCode.status, 400);
-
   const teacherSignup = await request("/api/users", {
     method: "POST",
     body: {
-      ...teacherRegistrationDetails,
-      universityCode: "NORTH-001",
+      name: "North Teacher",
+      email: "north-teacher@example.com",
+      phoneNumber: "+14155550101",
+      password: "teacher-password-123",
+      role: "teacher",
+      teacherId: "T-NORTH-001",
+      faceDescriptor: Array(128).fill(0.1),
     },
   });
   assert.equal(teacherSignup.status, 201);
   const teacher = await teacherSignup.json();
   assert.equal(teacher.status, "pending");
-  assert.equal(teacher.universityId, firstUniversity._id);
+  assert.equal(teacher.universityId, null);
   const teacherGroupResponse = await request("/api/admin/teacher-groups", {
     method: "POST",
     cookie: adminCookie,
@@ -255,55 +243,36 @@ test("uses the shared university signup code and assigns teachers without invita
   });
   assert.equal(teacherGroupResponse.status, 201);
   const teacherGroup = await teacherGroupResponse.json();
-  const assignTeacherResponse = await request(
-    `/api/admin/teacher-groups/${teacherGroup._id}/teachers`,
+  const invitationResponse = await request(
+    `/api/admin/teacher-groups/${teacherGroup._id}/invitations`,
     {
       method: "POST",
       cookie: adminCookie,
       body: { teacherId: teacher._id },
     },
   );
-  assert.equal(assignTeacherResponse.status, 201);
-  assert.equal((await assignTeacherResponse.json()).status, "active");
+  assert.equal(invitationResponse.status, 201);
   const teacherCookie = `jwt=${jwt.sign({ userId: teacher._id }, process.env.JWT_SECRET)}`;
   const teacherNotification = await Notification.findOne({
     userId: teacher._id,
-    type: "teacher_group_approved",
+    type: "teacher_group_invite",
   });
-  assert.ok(teacherNotification);
-  assert.equal(teacherNotification.data.code, undefined);
-  const sharedCodeAtJoinPage = await request("/api/groups/join-university", {
+  assert.ok(teacherNotification?.data?.code);
+  const joinedUniversity = await request("/api/groups/join-university", {
     method: "POST",
     cookie: teacherCookie,
-    body: { code: "NORTH-001" },
+    body: { code: teacherNotification.data.code },
   });
-  assert.equal(sharedCodeAtJoinPage.status, 400);
+  assert.equal(joinedUniversity.status, 200);
+  assert.equal((await joinedUniversity.json()).universityId, firstUniversity._id);
+  const consumedInvitation = await Notification.findById(teacherNotification._id);
+  assert.equal(consumedInvitation.data.code, "");
+  assert.ok(!consumedInvitation.message.includes(teacherNotification.data.code));
   const teacherGroupMembership = await TeacherGroupMembership.findOne({
     teacherId: teacher._id,
     teacherGroupId: teacherGroup._id,
   });
   assert.equal(teacherGroupMembership.status, "active");
-  assert.equal(teacherGroupMembership.codeHint, "");
-  const secondTeacherGroupResponse = await request("/api/admin/teacher-groups", {
-    method: "POST",
-    cookie: adminCookie,
-    body: { name: "North Teaching Team 2", universityId: firstUniversity._id },
-  });
-  assert.equal(secondTeacherGroupResponse.status, 201);
-  const secondTeacherGroup = await secondTeacherGroupResponse.json();
-  const secondAssignment = await request(
-    `/api/admin/teacher-groups/${secondTeacherGroup._id}/teachers`,
-    {
-      method: "POST",
-      cookie: adminCookie,
-      body: { teacherId: teacher._id },
-    },
-  );
-  assert.equal(secondAssignment.status, 201);
-  assert.equal(
-    await TeacherGroupMembership.countDocuments({ teacherId: teacher._id }),
-    2,
-  );
   const sectionResponse = await request("/api/groups", {
     method: "POST",
     cookie: teacherCookie,

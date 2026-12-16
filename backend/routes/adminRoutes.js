@@ -20,7 +20,7 @@ import {
 import {
   createTeacherGroup,
   getAdminTeacherGroups,
-  assignTeacherToGroup,
+  inviteTeacherToGroup,
   adminRotateStudentGroupCode,
 } from "../controllers/groupController.js";
 import { protect, requireAdmin } from "../middleware/authMiddleware.js";
@@ -46,7 +46,7 @@ adminRoutes.get("/activity", getAdminActivity);
 adminRoutes.get("/activity/logs", getAdminActivityLogs);
 adminRoutes.get("/teacher-groups", getAdminTeacherGroups);
 adminRoutes.post("/teacher-groups", createTeacherGroup);
-adminRoutes.post("/teacher-groups/:groupId/teachers", assignTeacherToGroup);
+adminRoutes.post("/teacher-groups/:groupId/invitations", inviteTeacherToGroup);
 adminRoutes.put("/sections/:groupId/code", adminRotateStudentGroupCode);
 
 export default adminRoutes;

@@ -246,26 +246,6 @@ const AuthRegister = ({
             // onChange={onConfirmPasswordChange} // Call the callback function on change
             //   size="small"
           />
-          <Typography variant="subtitle1" fontWeight={600} component="label" htmlFor="universityCode" mb="5px" mt="10px">
-            University Signup Code
-          </Typography>
-          <CustomTextField
-            id="universityCode"
-            name="universityCode"
-            variant="outlined"
-            placeholder="Enter the code from your administrator"
-            value={values.universityCode}
-            onChange={handleChange}
-            onBlur={handleBlur}
-            error={Boolean(touched.universityCode && errors.universityCode)}
-            helperText={
-              touched.universityCode && errors.universityCode
-                ? errors.universityCode
-                : 'Enter the shared university code created by your administrator.'
-            }
-            required
-            fullWidth
-          />
           <Typography variant="subtitle1" fontWeight={600} component="label" htmlFor="teacherId" mb="5px" mt="10px">
             Teacher ID
           </Typography>
@@ -283,7 +263,7 @@ const AuthRegister = ({
             fullWidth
           />
           <Typography variant="caption" color="textSecondary">
-            Your account requires administrator approval before you can sign in.
+            Your account requires administrator approval. After approval, your university invitation will arrive in Notifications.
           </Typography>
           <SelfieEnrollment value={faceEnrollment} onChange={onEnrollmentChange} />
         </Stack>

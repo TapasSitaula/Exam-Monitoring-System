@@ -11,8 +11,6 @@ import CodingQuestion from "../models/codingQuestionModel.js";
 import ExamProgress from "../models/examProgressModel.js";
 import ProfileFeedback from "../models/profileFeedbackModel.js";
 import UserActivity from "../models/userActivityModel.js";
-import TeacherGroupMembership from "../models/teacherGroupMembershipModel.js";
-import ensureTeacherGroupMembershipIndexes from "../utils/ensureTeacherGroupMembershipIndexes.js";
 
 dotenv.config({ path: "backend\\.env" });
 
@@ -29,7 +27,6 @@ const models = [
   ExamProgress,
   ProfileFeedback,
   UserActivity,
-  TeacherGroupMembership,
 ];
 
 const run = async () => {
@@ -57,7 +54,6 @@ const run = async () => {
     autoIndex: false,
     serverSelectionTimeoutMS: 15000,
   });
-  await ensureTeacherGroupMembershipIndexes();
 
   const createdCollections = [];
   const ensuredIndexes = [];

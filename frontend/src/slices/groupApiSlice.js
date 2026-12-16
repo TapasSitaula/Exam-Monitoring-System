@@ -67,9 +67,9 @@ export const groupApiSlice = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ['AdminTeacherGroups'],
     }),
-    assignTeacherToGroup: builder.mutation({
+    inviteTeacherToGroup: builder.mutation({
       query: ({ groupId, teacherId }) => ({
-        url: `${ADMIN_URL}/teacher-groups/${groupId}/teachers`,
+        url: `${ADMIN_URL}/teacher-groups/${groupId}/invitations`,
         method: 'POST',
         body: { teacherId },
       }),
@@ -96,6 +96,6 @@ export const {
   useApproveGroupStudentMutation,
   useGetAdminTeacherGroupsQuery,
   useCreateTeacherGroupMutation,
-  useAssignTeacherToGroupMutation,
+  useInviteTeacherToGroupMutation,
   useAdminRotateStudentGroupCodeMutation,
 } = groupApiSlice;

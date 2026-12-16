@@ -34,7 +34,6 @@ const userValidationSchema = yup.object({
     .required('Confirm Password is required')
     .oneOf([yup.ref('password'), null], 'Password must match'),
   role: yup.string().oneOf(['teacher'], 'Invalid role').required('Role is required'),
-  universityCode: yup.string().trim().required('University signup code is required'),
   teacherId: yup.string().trim().required('Teacher ID is required'),
 });
 const initialUserValues = {
@@ -45,7 +44,6 @@ const initialUserValues = {
   password: '',
   confirm_password: '',
   role: 'teacher',
-  universityCode: '',
   teacherId: '',
 };
 
@@ -80,7 +78,6 @@ const Register = () => {
     password,
     confirm_password,
     role,
-    universityCode,
     teacherId,
   }) => {
     if (!Array.isArray(faceEnrollment?.descriptor) || faceEnrollment.descriptor.length !== 128) {
@@ -115,7 +112,6 @@ const Register = () => {
         countryCode,
         password,
         role,
-        universityCode: universityCode.trim(),
         teacherId,
         faceDescriptor: faceEnrollment.descriptor,
         facePhotoUrl: faceEnrollment.photoUrl || '',
@@ -126,7 +122,7 @@ const Register = () => {
 
       if (res.status === 'pending') {
         toast.success(
-          'Registration submitted. An administrator must approve your account and assign you to a teacher group.',
+          'Registration submitted. An administrator must approve your account and send a university invitation.',
         );
         navigate('/auth/login');
         return;

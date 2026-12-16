@@ -20,19 +20,15 @@ const teacherGroupMembershipSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
-    inviteCodeHash: { type: String, select: false },
-    codeHint: { type: String, default: "" },
+    inviteCodeHash: { type: String, required: true, unique: true, select: false },
+    codeHint: { type: String, required: true },
     status: { type: String, enum: ["invited", "active"], default: "invited" },
     invitedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     acceptedAt: { type: Date, default: null },
   },
-  { timestamps: true, autoIndex: false }
+  { timestamps: true }
 );
 
-teacherGroupMembershipSchema.index(
-  { inviteCodeHash: 1 },
-  { unique: true, sparse: true }
-);
 teacherGroupMembershipSchema.index({ teacherId: 1, teacherGroupId: 1 }, { unique: true });
 
 const TeacherGroupMembership = mongoose.model(

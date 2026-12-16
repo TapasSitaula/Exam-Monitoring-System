@@ -1,7 +1,7 @@
 
 # Exam Monitoring System
 
-The current frontend is limited to administrator and teacher experiences. Student signup, exam-taking, results, and section-joining pages have been removed; the backend and student records remain unchanged.
+The current frontend is limited to administrator and teacher experiences. Student-facing pages have been removed; student APIs and records remain unchanged.
 
 ## Proctoring features
 
@@ -21,8 +21,8 @@ Recording and camera/microphone permissions are controlled by the browser. Evide
 1. Set a private, long random `ADMIN_BOOTSTRAP_KEY` in `backend/.env`. Do not commit or share the value.
 2. Start the backend and open `/auth/admin-register` to create the first administrator. Admin signup requires face enrollment, selfie capture, and consent. The first admin is activated using the protected bootstrap key; additional admins remain pending until an existing admin approves them. Use `/auth/admin-login` for administrator sign-ins.
 3. In Admin > Universities, create each university and its signup code. Codes are stored as hashes and are only shown when created or rotated.
-4. Teachers select the Teacher role at signup and enter the shared university code created by an administrator. Their accounts remain pending until an administrator assigns them to a university-scoped teacher group in Admin > Teacher groups. Assignment activates the account; no separate teacher invitation code is generated.
-5. After approval, teachers sign in with their email and password, create student sections, and choose each section's join code. Student onboarding and exam access remain backend capabilities; their frontend is currently removed.
+4. In Admin > Teacher groups, create a university-scoped teacher group and approve/invite a registered teacher. The personal, one-time university invitation appears in that teacher's Notifications. The teacher enters it at **Join university**. A teacher can belong to one university and multiple student sections.
+5. After joining, the teacher creates student sections and chooses each section's join code. Student onboarding and exam access remain backend capabilities; their frontend is currently removed.
 6. Teachers assign exams, resources, and MCQ questions to their sections. Exam end times are calculated from the start time plus duration. Existing exam records without a section assignment stay inaccessible until an administrator assigns them from Admin > Legacy exams.
 7. Exam, result, monitoring, evidence, and resource access is restricted to assigned sections. An inactive university's members cannot access its data.
 
@@ -35,7 +35,7 @@ The application defines its fields with Mongoose models. MongoDB is schemaless, 
 - `users`: identity, hashed password, role/status, face enrollment, and `universityId`.
 - `universities`: name, hashed signup code, code hint, active status, and creator.
 - `teachergroups`: university-scoped teacher groups and their administrator creator.
-- `teachergroupmemberships`: teacher/group/university references and approval status.
+- `teachergroupmemberships`: teacher/group/university references, approval status, and hashed one-time invitation codes.
 - `studentgroups`: teacher-group/university references, section name, and hashed reusable join code.
 - `studentgroupmemberships`: student/section references and pending/approved/blocked membership status.
 - `exams`: exam settings, dates, `examId`, `createdBy`, `universityId`, and assigned `studentGroupIds`.
@@ -50,11 +50,11 @@ The application defines its fields with Mongoose models. MongoDB is schemaless, 
 - `notifications`: user-scoped invitation, approval, exam, submission, and resource updates.
 - `resources`: section-scoped links and file metadata. Uploaded files are stored in the `learningResources` GridFS bucket.
 
-To create any missing collections and add the indexes declared by those models, set `MONGO_URL` to the Atlas URI for the `exammonitor` database and `USE_IN_MEMORY_DB=false` in `backend/.env`, then run `npm run db:setup` from the project root. The script inserts no documents and does not drop collections. It replaces only the legacy non-sparse teacher invitation-code index with a sparse unique index so approved teacher-group memberships no longer require a generated invitation code; no membership data is removed. It creates unique indexes for account emails, university code hashes, exam IDs, and evidence file IDs, plus tenant/query indexes. Unique-index creation can fail if existing data contains duplicates; resolve those duplicates before retrying. Evidence GridFS storage collections are created by MongoDB on the first evidence upload.
+To create any missing collections and add the indexes declared by those models, set `MONGO_URL` to the Atlas URI for the `exammonitor` database and `USE_IN_MEMORY_DB=false` in `backend/.env`, then run `npm run db:setup` from the project root. The script is additive: it does not drop collections or indexes and inserts no documents. It creates unique indexes for account emails, university code hashes, exam IDs, and evidence file IDs, plus tenant/query indexes. Unique-index creation can fail if existing data contains duplicates; resolve those duplicates before retrying. Evidence GridFS storage collections are created by MongoDB on the first evidence upload.
 
 ## Teacher and student onboarding
 
-Teachers use their administrator-provided university code during signup. An administrator approves and assigns each teacher to a teacher group; approval appears in Notifications. Teachers then use **Teacher Groups** to create sections, set or rotate section codes, and approve join requests. Each student can join only one section. Students use **Join Section** to request membership and **Resources** to access materials shared with their approved section. Teachers can add or edit an exam's MCQ questions before its start time from **Create Exam**. The Activity panel in Admin includes paginated logs; teacher exam logs show active progress.
+Teachers register with their Teacher ID and email/password, then wait for an administrator to approve and invite them. The personal, one-time university invitation appears in Notifications and is entered at **Join university**. Teachers use **Teacher Groups** to create sections, set or rotate section codes, and approve join requests. Student-facing pages are removed, while backend student records and APIs remain. Teachers can add or edit an exam's MCQ questions before its start time from **Create Exam**. The Activity panel in Admin includes paginated logs; teacher exam logs show active progress.
 
 ## Running locally
 
