@@ -4,6 +4,7 @@ import Loadable from '../layouts/full/shared/loadable/Loadable';
 
 const BlankLayout = Loadable(lazy(() => import('../layouts/blank/BlankLayout')));
 const FullLayout = Loadable(lazy(() => import('../layouts/full/FullLayout')));
+const ExamLayout = Loadable(lazy(() => import('../layouts/full/ExamLayout')));
 const HelpCenter = Loadable(lazy(() => import('../views/help/HelpCenter')));
 const Error = Loadable(lazy(() => import('../views/authentication/Error')));
 const Register = Loadable(lazy(() => import('../views/authentication/Register')));
@@ -13,11 +14,17 @@ const AdminRegister = Loadable(lazy(() => import('../views/authentication/AdminR
 const AdminRoute = Loadable(lazy(() => import('../views/authentication/AdminRoute')));
 const PrivateRoute = Loadable(lazy(() => import('../views/authentication/PrivateRoute')));
 const TeacherRoute = Loadable(lazy(() => import('../views/authentication/TeacherRoute')));
+const StudentRoute = Loadable(lazy(() => import('../views/authentication/StudentRoute')));
 const MyAccount = Loadable(lazy(() => import('../views/account/MyAccount')));
 const ChangePassword = Loadable(lazy(() => import('../views/account/ChangePassword')));
 const CreateExamPage = Loadable(lazy(() => import('../views/teacher/CreateExamPage')));
 const ExamLogPage = Loadable(lazy(() => import('../views/teacher/ExamLogPage')));
-const TeacherDashboard = Loadable(lazy(() => import('../views/teacher/TeacherDashboard')));
+const RoleDashboard = Loadable(lazy(() => import('../components/RoleDashboard')));
+const ExamDetails = Loadable(lazy(() => import('../views/student/ExamDetails')));
+const CodeDetails = Loadable(lazy(() => import('../views/student/CodeDetails')));
+const TestPage = Loadable(lazy(() => import('../views/student/TestPage')));
+const Coder = Loadable(lazy(() => import('../views/student/Coder')));
+const ResultPage = Loadable(lazy(() => import('../views/student/ResultPage')));
 const TeacherGroupsPage = Loadable(lazy(() => import('../views/groups/TeacherGroupsPage')));
 const JoinUniversityPage = Loadable(lazy(() => import('../views/groups/JoinUniversityPage')));
 const ResourcesPage = Loadable(lazy(() => import('../views/groups/ResourcesPage')));
@@ -31,17 +38,29 @@ const Router = createBrowserRouter(
         <Route path="/" element={<FullLayout />}>
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="help" element={<HelpCenter />} />
+          <Route path="dashboard" element={<RoleDashboard />} />
+          <Route path="exam" element={<RoleDashboard />} />
+          <Route path="join-university" element={<JoinUniversityPage />} />
+          <Route path="resources" element={<ResourcesPage />} />
+          <Route path="profiles" element={<ProfileDirectoryPage />} />
           <Route element={<TeacherRoute />}>
-            <Route path="dashboard" element={<TeacherDashboard />} />
-            <Route path="join-university" element={<JoinUniversityPage />} />
-            <Route path="resources" element={<ResourcesPage />} />
-            <Route path="profiles" element={<ProfileDirectoryPage />} />
             <Route path="create-exam" element={<CreateExamPage />} />
             <Route path="exam-log" element={<ExamLogPage />} />
             <Route path="teacher-groups" element={<TeacherGroupsPage />} />
           </Route>
+          <Route element={<StudentRoute />}>
+            <Route path="result" element={<ResultPage />} />
+          </Route>
           <Route element={<AdminRoute />}>
             <Route path="admin" element={<AdminDashboard />} />
+          </Route>
+          <Route path="/" element={<ExamLayout />}>
+            <Route element={<StudentRoute />}>
+              <Route path="exam/:examId" element={<ExamDetails />} />
+              <Route path="exam/:examId/codedetails" element={<CodeDetails />} />
+              <Route path="exam/:examId/:testId" element={<TestPage />} />
+              <Route path="exam/:examId/code" element={<Coder />} />
+            </Route>
           </Route>
         </Route>
       </Route>
