@@ -3,6 +3,7 @@ import express from "express";
 import { protect, requireTeacher, requireTeacherOrAdmin } from "../middleware/authMiddleware.js";
 import {
   createExam,
+  updateExam,
   DeleteExamById,
   getExams,
   saveExamProgress,
@@ -62,6 +63,9 @@ examRoutes.get(
 );
 examRoutes.route("/cheatingLogs/:examId").get(protect, requireTeacherOrAdmin, getCheatingLogsByExamId);
 examRoutes.route("/cheatingLogs/").post(protect, saveCheatingLog);
-examRoutes.route("/exam/:examId").post(protect, requireTeacherOrAdmin, DeleteExamById);
+examRoutes
+  .route("/exam/:examId")
+  .put(protect, requireTeacherOrAdmin, updateExam)
+  .post(protect, requireTeacherOrAdmin, DeleteExamById);
 
 export default examRoutes;

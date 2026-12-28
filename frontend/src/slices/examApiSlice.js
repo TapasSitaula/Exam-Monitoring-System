@@ -23,6 +23,14 @@ export const examApiSlice = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ['Exam'],
     }),
+    updateExam: builder.mutation({
+      query: ({ examId, ...data }) => ({
+        url: `${EXAMS_URL}/exam/${examId}`,
+        method: 'PUT',
+        body: data,
+      }),
+      invalidatesTags: ['Exam'],
+    }),
     updateExamProgress: builder.mutation({
       query: ({ examId, ...body }) => ({
         url: `${EXAMS_URL}/exam/${examId}/progress`,
@@ -79,6 +87,7 @@ export const examApiSlice = apiSlice.injectEndpoints({
 export const {
   useGetExamsQuery,
   useCreateExamMutation,
+  useUpdateExamMutation,
   useUpdateExamProgressMutation,
   useGetExamProgressQuery,
   useGetQuestionsQuery,

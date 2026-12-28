@@ -1,11 +1,11 @@
-import React from 'react';
-import { Grid, Box, Card, Typography } from '@mui/material';
+import React, { useState } from 'react';
+import { Grid, Box, Card, Typography, Button, Stack } from '@mui/material';
 import PageContainer from '../../components/container/PageContainer';
 import ExamForm from './components/ExamForm';
 import { useFormik } from 'formik';
 import * as yup from 'yup';
 import { toast } from 'react-toastify';
-import { useCreateExamMutation } from '../../slices/examApiSlice.js';
+import { useCreateExamMutation, useGetExamsQuery, useUpdateExamMutation } from '../../slices/examApiSlice.js';
 import { useGetMyGroupsQuery } from '../../slices/groupApiSlice.js';
 import QuestionManager from './components/QuestionManager';
 
@@ -100,6 +100,9 @@ const examValidationSchema = yup.object({
 
 const CreateExamPage = () => {
   const [createExam] = useCreateExamMutation();
+  const [updateExam] = useUpdateExamMutation();
+  const { data: exams = [] } = useGetExamsQuery();
+  const [editingExam, setEditingExam] = useState(null);
   const { data: groupsResponse = {} } = useGetMyGroupsQuery();
 
   const initialExamValues = {
@@ -148,9 +151,22 @@ const CreateExamPage = () => {
             ? values.mcqQuestions
             : [],
       };
-      await createExam(payload).unwrap();
-      toast.success('Exam created successfully');
+      if (editingExam) {
+        await updateExam({
+          examId: editingExam.examId,
+          basicOnly: true,
+          examName: payload.examName,
+          duration: payload.duration,
+          liveDate: payload.liveDate,
+          studentGroupIds: payload.studentGroupIds,
+        }).unwrap();
+        toast.success('Exam schedule updated successfully');
+      } else {
+        await createExam(payload).unwrap();
+        toast.success('Exam created successfully');
+      }
       formik.resetForm();
+      setEditingExam(null);
     } catch (err) {
       toast.error(err?.data?.message || err.error || 'Failed to create exam');
     }
@@ -158,12 +174,70 @@ const CreateExamPage = () => {
 
   const formik = useFormik({
     initialValues: initialExamValues,
-    validationSchema: examValidationSchema,
+    validationSchema: (values) => editingExam
+      ? yup.object({
+          examName: yup.string().required('Exam Name is required'),
+          duration: yup.number().min(1).required('Exam Duration is required'),
+          liveDate: yup.date().required('Live Date and Time is required'),
+          studentGroupIds: yup.array().min(1, 'Select at least one student section').required(),
+          examType: yup.string(),
+          totalQuestions: yup.number(),
+        })
+      : examValidationSchema,
     onSubmit: handleSubmit,
   });
 
+  const startEditing = (exam) => {
+    setEditingExam(exam);
+    formik.setValues({
+      ...initialExamValues,
+      examName: exam.examName || '',
+      examType: exam.examType || 'mcq',
+      totalQuestions: exam.totalQuestions || '',
+      duration: exam.duration || '',
+      liveDate: exam.liveDate ? new Date(exam.liveDate).toISOString().slice(0, 16) : '',
+      deadDate: exam.deadDate || '',
+      studentGroupIds: (exam.studentGroupIds || []).map((id) => id.toString()),
+    });
+  };
+
   return (
     <PageContainer title="Create Exam" description="Create a new exam">
+      <Card sx={{ mb: 3, p: 3, maxWidth: 800, mx: 'auto' }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={2}>
+          <Box>
+            <Typography variant="h5" fontWeight={700}>Edit scheduled exam</Typography>
+            <Typography variant="body2" color="text.secondary">
+              Choose an existing exam to edit its name, schedule, duration, and sections.
+            </Typography>
+          </Box>
+          {editingExam && (
+            <Button
+              color="inherit"
+              onClick={() => {
+                setEditingExam(null);
+                formik.resetForm();
+              }}
+            >
+              Cancel edit
+            </Button>
+          )}
+        </Stack>
+        <Stack spacing={1} sx={{ mt: 2 }}>
+          {exams.map((exam) => (
+            <Stack
+              key={exam.examId || exam._id}
+              direction={{ xs: 'column', sm: 'row' }}
+              justifyContent="space-between"
+              alignItems={{ xs: 'flex-start', sm: 'center' }}
+              spacing={1}
+            >
+              <Typography>{exam.examName}</Typography>
+              <Button size="small" variant="outlined" onClick={() => startEditing(exam)}>Edit exam</Button>
+            </Stack>
+          ))}
+        </Stack>
+      </Card>
       <Box
         sx={{
           position: 'relative',
@@ -196,7 +270,7 @@ const CreateExamPage = () => {
                 studentGroups={groupsResponse.studentGroups || []}
                 title={
                   <Typography variant="h3" textAlign="center" color="textPrimary" mb={1}>
-                    Create Exam
+                    {editingExam ? 'Edit Exam' : 'Create Exam'}
                   </Typography>
                 }
               />

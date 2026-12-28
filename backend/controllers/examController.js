@@ -284,4 +284,95 @@ const DeleteExamById = asyncHandler(async (req, res) => {
   res.status(200).json(exam);
 });
 
-export { getExams, createExam, saveExamProgress, getExamProgress, DeleteExamById };
+const updateExam = asyncHandler(async (req, res) => {
+  const exam = await Exam.findOne({
+    examId: req.params.examId,
+    ...universityFilterFor(req.user),
+  });
+  if (!exam) {
+    res.status(404);
+    throw new Error("Exam not found.");
+  }
+  if (!(await canAccessExam(req.user, exam))) {
+    res.status(404);
+    throw new Error("Exam not found in your assigned student groups.");
+  }
+  if (exam.createdBy?.toString() !== req.user._id.toString() && req.user.role !== "admin") {
+    res.status(403);
+    throw new Error("Only the teacher who created this exam can edit it.");
+  }
+  if (req.body?.basicOnly) {
+    const liveDate = new Date(req.body.liveDate);
+    const duration = Number(req.body.duration);
+    if (
+      !req.body.examName?.trim() ||
+      !Number.isFinite(liveDate.getTime()) ||
+      !Number.isSafeInteger(duration) ||
+      duration < 1 ||
+      !Array.isArray(req.body.studentGroupIds) ||
+      req.body.studentGroupIds.length === 0
+    ) {
+      res.status(400);
+      throw new Error("Provide a name, valid schedule, duration, and at least one section.");
+    }
+    const groups = await StudentGroup.find({
+      _id: { $in: req.body.studentGroupIds },
+      universityId: req.user.universityId,
+      isActive: true,
+    });
+    if (
+      groups.length !== req.body.studentGroupIds.length ||
+      !(await Promise.all(groups.map((group) => canAccessStudentGroup(req.user, group)))).every(Boolean)
+    ) {
+      res.status(403);
+      throw new Error("One or more selected student sections are not in your teaching groups.");
+    }
+    exam.examName = req.body.examName.trim();
+    exam.duration = duration;
+    exam.liveDate = liveDate;
+    exam.deadDate = new Date(liveDate.getTime() + duration * 60_000);
+    exam.studentGroupIds = req.body.studentGroupIds;
+    await exam.save();
+    res.status(200).json(exam);
+    return;
+  }
+
+  const validation = validateExamInput(req.body);
+  if (validation.error) {
+    res.status(400);
+    throw new Error(validation.error);
+  }
+  const { codingQuestion, theoryQuestion, mcqQuestions, ...examFields } = validation.value;
+  const groups = await StudentGroup.find({
+    _id: { $in: examFields.studentGroupIds },
+    universityId: req.user.universityId,
+    isActive: true,
+  });
+  if (
+    !examFields.studentGroupIds.length ||
+    groups.length !== examFields.studentGroupIds.length ||
+    !(await Promise.all(groups.map((group) => canAccessStudentGroup(req.user, group)))).every(Boolean)
+  ) {
+    res.status(403);
+    throw new Error("One or more selected student sections are not in your teaching groups.");
+  }
+
+  Object.assign(exam, examFields);
+  await exam.save();
+  await CodingQuestion.deleteMany({ examId: exam.examId });
+  await Question.deleteMany({ examId: exam.examId });
+  if (codingQuestion) {
+    await CodingQuestion.create({
+      ...codingQuestion,
+      examId: exam.examId,
+      teacher: req.user._id,
+      universityId: req.user.universityId,
+    });
+  }
+  if (mcqQuestions.length) {
+    await Question.insertMany(mcqQuestions.map((question) => ({ ...question, examId: exam.examId })));
+  }
+  res.status(200).json(exam);
+});
+
+export { getExams, createExam, updateExam, saveExamProgress, getExamProgress, DeleteExamById };
