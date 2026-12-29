@@ -19,7 +19,7 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import CustomTextField from '../../../components/forms/theme-elements/CustomTextField';
 import CodingQuestionForm from './CodingQuestionForm';
 
-const CreateExam = ({ formik, title, subtitle, subtext, studentGroups = [] }) => {
+const CreateExam = ({ formik, title, subtitle, subtext, studentGroups = [], isEditing = false }) => {
   const { values, errors, touched, handleBlur, handleChange, handleSubmit } = formik;
   const isMcqExam = values.examType === 'mcq' || values.examType === 'mixed';
   const endDate = (() => {
@@ -337,7 +337,7 @@ const CreateExam = ({ formik, title, subtitle, subtext, studentGroups = [] }) =>
           type="submit"
           disabled={formik.isSubmitting}
         >
-          Create Exam
+          {isEditing ? 'Save Changes' : 'Create Exam'}
         </Button>
       </Box>
 

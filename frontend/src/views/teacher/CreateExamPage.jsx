@@ -1,5 +1,27 @@
-import React, { useState } from 'react';
-import { Grid, Box, Card, Typography, Button, Stack } from '@mui/material';
+import React, { useMemo, useState } from 'react';
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  Chip,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  FormControl,
+  Grid,
+  InputLabel,
+  MenuItem,
+  Select,
+  Stack,
+  Typography,
+} from '@mui/material';
+import AddIcon from '@mui/icons-material/Add';
+import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
+import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import PageContainer from '../../components/container/PageContainer';
 import ExamForm from './components/ExamForm';
 import { useFormik } from 'formik';
@@ -103,7 +125,45 @@ const CreateExamPage = () => {
   const [updateExam] = useUpdateExamMutation();
   const { data: exams = [] } = useGetExamsQuery();
   const [editingExam, setEditingExam] = useState(null);
+  const [isExamFormOpen, setIsExamFormOpen] = useState(false);
+  const [selectedSection, setSelectedSection] = useState('all');
   const { data: groupsResponse = {} } = useGetMyGroupsQuery();
+  const studentGroups = groupsResponse.studentGroups || [];
+
+  const groupNamesById = useMemo(
+    () => new Map(studentGroups.map((group) => [String(group._id), group.name])),
+    [studentGroups],
+  );
+
+  const filteredExams = useMemo(() => (
+    selectedSection === 'all'
+      ? exams
+      : exams.filter((exam) =>
+        (exam.studentGroupIds || []).some((groupId) =>
+          String(groupId) === String(selectedSection),
+        ),
+      )
+  ), [exams, selectedSection]);
+
+  const formatExamDate = (value) => {
+    if (!value) return 'Not scheduled';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? 'Not scheduled'
+      : date.toLocaleString([], {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        });
+  };
+
+  const getExamStatus = (exam) => {
+    const now = Date.now();
+    const live = exam.liveDate ? new Date(exam.liveDate).getTime() : 0;
+    const dead = exam.deadDate ? new Date(exam.deadDate).getTime() : 0;
+    if (live && now < live) return { label: 'Upcoming', color: 'primary' };
+    if (dead && now > dead) return { label: 'Ended', color: 'default' };
+    return { label: 'Live', color: 'success' };
+  };
 
   const initialExamValues = {
     examName: '',
@@ -167,6 +227,7 @@ const CreateExamPage = () => {
       }
       formik.resetForm();
       setEditingExam(null);
+      setIsExamFormOpen(false);
     } catch (err) {
       toast.error(err?.data?.message || err.error || 'Failed to create exam');
     }
@@ -189,6 +250,7 @@ const CreateExamPage = () => {
 
   const startEditing = (exam) => {
     setEditingExam(exam);
+    setIsExamFormOpen(true);
     formik.setValues({
       ...initialExamValues,
       examName: exam.examName || '',
@@ -201,83 +263,172 @@ const CreateExamPage = () => {
     });
   };
 
+  const openCreateExam = () => {
+    setEditingExam(null);
+    formik.resetForm();
+    setIsExamFormOpen(true);
+  };
+
+  const closeExamForm = () => {
+    setIsExamFormOpen(false);
+    setEditingExam(null);
+    formik.resetForm();
+  };
+
   return (
     <PageContainer title="Create Exam" description="Create a new exam">
-      <Card sx={{ mb: 3, p: 3, maxWidth: 800, mx: 'auto' }}>
-        <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={2}>
+      <Card sx={{ mb: 3, p: { xs: 2, md: 3 } }}>
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          justifyContent="space-between"
+          alignItems={{ xs: 'stretch', sm: 'center' }}
+          spacing={2}
+          mb={3}
+        >
           <Box>
-            <Typography variant="h5" fontWeight={700}>Edit scheduled exam</Typography>
-            <Typography variant="body2" color="text.secondary">
-              Choose an existing exam to edit its name, schedule, duration, and sections.
+            <Typography variant="h4" fontWeight={700}>Exam management</Typography>
+            <Typography variant="body2" color="text.secondary" mt={0.5}>
+              View, filter, and manage exams by student section.
             </Typography>
           </Box>
-          {editingExam && (
-            <Button
-              color="inherit"
-              onClick={() => {
-                setEditingExam(null);
-                formik.resetForm();
-              }}
-            >
-              Cancel edit
-            </Button>
-          )}
-        </Stack>
-        <Stack spacing={1} sx={{ mt: 2 }}>
-          {exams.map((exam) => (
-            <Stack
-              key={exam.examId || exam._id}
-              direction={{ xs: 'column', sm: 'row' }}
-              justifyContent="space-between"
-              alignItems={{ xs: 'flex-start', sm: 'center' }}
-              spacing={1}
-            >
-              <Typography>{exam.examName}</Typography>
-              <Button size="small" variant="outlined" onClick={() => startEditing(exam)}>Edit exam</Button>
-            </Stack>
-          ))}
-        </Stack>
-      </Card>
-      <Box
-        sx={{
-          position: 'relative',
-          '&:before': {
-            content: '""',
-            background: 'radial-gradient(#d2f1df, #d3d7fa, #bad8f4)',
-            backgroundSize: '400% 400%',
-            animation: 'gradient 15s ease infinite',
-            position: 'absolute',
-            height: '100%',
-            width: '100%',
-            opacity: '0.3',
-          },
-        }}
-      >
-        <Grid container spacing={0} justifyContent="center" sx={{ height: '100vh' }}>
-          <Grid
-            item
-            xs={12}
-            sm={12}
-            lg={12}
-            xl={6}
-            display="flex"
-            justifyContent="center"
-            alignItems="center"
+          <Button
+            variant="contained"
+            size="large"
+            startIcon={<AddIcon />}
+            onClick={openCreateExam}
+            sx={{ alignSelf: { xs: 'stretch', sm: 'center' } }}
           >
-            <Card elevation={9} sx={{ p: 4, zIndex: 1, width: '100%', maxWidth: '800px' }}>
-              <ExamForm
-                formik={formik}
-                studentGroups={groupsResponse.studentGroups || []}
-                title={
-                  <Typography variant="h3" textAlign="center" color="textPrimary" mb={1}>
-                    {editingExam ? 'Edit Exam' : 'Create Exam'}
-                  </Typography>
-                }
-              />
-            </Card>
-          </Grid>
-        </Grid>
-      </Box>
+            Add exam
+          </Button>
+        </Stack>
+
+        <Stack
+          direction={{ xs: 'column', md: 'row' }}
+          spacing={2}
+          alignItems={{ xs: 'stretch', md: 'center' }}
+          mb={2}
+        >
+          <FormControl size="small" sx={{ minWidth: { xs: '100%', md: 280 } }}>
+            <InputLabel id="exam-section-filter-label">Student section</InputLabel>
+            <Select
+              labelId="exam-section-filter-label"
+              value={selectedSection}
+              label="Student section"
+              onChange={(event) => setSelectedSection(event.target.value)}
+            >
+              <MenuItem value="all">All sections</MenuItem>
+              {studentGroups.map((group) => (
+                <MenuItem key={group._id} value={group._id}>{group.name}</MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+          <Typography variant="body2" color="text.secondary">
+            {filteredExams.length} {filteredExams.length === 1 ? 'exam' : 'exams'} shown
+          </Typography>
+        </Stack>
+
+        <Divider sx={{ mb: 2 }} />
+
+        {exams.length === 0 ? (
+          <Alert severity="info" sx={{ borderRadius: 2 }}>
+            No exams have been created yet. Use Add exam to create the first one.
+          </Alert>
+        ) : filteredExams.length === 0 ? (
+          <Alert severity="info" sx={{ borderRadius: 2 }}>
+            No exams are assigned to this student section.
+          </Alert>
+        ) : (
+          <Stack spacing={1.5}>
+            {filteredExams.map((exam) => {
+              const status = getExamStatus(exam);
+              const sectionNames = (exam.studentGroupIds || [])
+                .map((groupId) => groupNamesById.get(String(groupId)))
+                .filter(Boolean);
+
+              return (
+                <Card
+                  key={exam.examId || exam._id}
+                  variant="outlined"
+                  sx={{
+                    p: { xs: 2, md: 2.5 },
+                    borderRadius: 2,
+                    transition: 'border-color 0.2s, box-shadow 0.2s',
+                    '&:hover': {
+                      borderColor: 'primary.main',
+                      boxShadow: '0 8px 24px rgba(32, 50, 80, 0.08)',
+                    },
+                  }}
+                >
+                  <Grid container spacing={2} alignItems="center">
+                    <Grid item xs={12} md={6}>
+                      <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+                        <Typography variant="h6" fontWeight={700}>{exam.examName}</Typography>
+                        <Chip label={status.label} color={status.color} size="small" />
+                      </Stack>
+                      <Stack direction="row" spacing={0.75} alignItems="center" mt={1}>
+                        <GroupsOutlinedIcon color="action" fontSize="small" />
+                        <Typography variant="body2" color="text.secondary">
+                          {sectionNames.length ? sectionNames.join(', ') : 'Assigned sections'}
+                        </Typography>
+                      </Stack>
+                    </Grid>
+                    <Grid item xs={12} md={4}>
+                      <Stack spacing={0.5}>
+                        <Stack direction="row" spacing={0.75} alignItems="center">
+                          <CalendarMonthOutlinedIcon color="action" fontSize="small" />
+                          <Typography variant="body2">{formatExamDate(exam.liveDate)}</Typography>
+                        </Stack>
+                        <Stack direction="row" spacing={0.75} alignItems="center">
+                          <ScheduleOutlinedIcon color="action" fontSize="small" />
+                          <Typography variant="body2" color="text.secondary">
+                            {exam.duration} minutes · {exam.totalQuestions} questions · {(exam.examType || 'mcq').toUpperCase()}
+                          </Typography>
+                        </Stack>
+                      </Stack>
+                    </Grid>
+                    <Grid item xs={12} md={2} sx={{ textAlign: { xs: 'left', md: 'right' } }}>
+                      <Button
+                        variant="outlined"
+                        startIcon={<EditOutlinedIcon />}
+                        onClick={() => startEditing(exam)}
+                      >
+                        Edit
+                      </Button>
+                    </Grid>
+                  </Grid>
+                </Card>
+              );
+            })}
+          </Stack>
+        )}
+      </Card>
+
+      <Dialog
+        open={isExamFormOpen}
+        onClose={closeExamForm}
+        fullWidth
+        maxWidth="md"
+        scroll="paper"
+      >
+        <DialogTitle sx={{ pr: 7 }}>
+          {editingExam ? 'Edit exam' : 'Create exam'}
+        </DialogTitle>
+        <DialogContent dividers>
+          <Box py={1}>
+            <ExamForm
+              formik={formik}
+              studentGroups={studentGroups}
+              isEditing={Boolean(editingExam)}
+              title={
+                <Typography variant="h5" textAlign="center" color="textPrimary" mb={3}>
+                  {editingExam ? 'Update exam details' : 'Exam details'}
+                </Typography>
+              }
+            />
+          </Box>
+        </DialogContent>
+      </Dialog>
+
       <QuestionManager />
     </PageContainer>
   );
