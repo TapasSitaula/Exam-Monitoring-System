@@ -26,6 +26,18 @@ const resultSchema = mongoose.Schema(
       type: String,
       default: "",
     },
+    theoryMarks: {
+      type: Number,
+      default: null,
+      min: 0,
+      max: 100,
+    },
+    theoryMaxMarks: {
+      type: Number,
+      default: 100,
+      min: 1,
+      max: 100,
+    },
     totalMarks: {
       type: Number,
       required: true,

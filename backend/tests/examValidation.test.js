@@ -47,6 +47,28 @@ test("requires a question and description for coding and mixed exams", () => {
   });
 });
 
+test("requires a theory question and instructions for theory exams", () => {
+  const missingTheoryDetails = validateExamInput({
+    ...validExam,
+    examType: "theory",
+  });
+  assert.equal(missingTheoryDetails.error, "Theory exams require a question and its instructions.");
+
+  const validTheoryExam = validateExamInput({
+    ...validExam,
+    examType: "theory",
+    theoryQuestion: {
+      question: "  Explain photosynthesis ",
+      instructions: "  Use your own words ",
+    },
+  });
+  assert.equal(validTheoryExam.error, undefined);
+  assert.deepEqual(validTheoryExam.value.theoryQuestion, {
+    question: "Explain photosynthesis",
+    instructions: "Use your own words",
+  });
+});
+
 test("rejects invalid counts and exam types, and derives the end date from duration", () => {
   assert.ok(validateExamInput({ ...validExam, totalQuestions: "1.5" }).error);
   assert.ok(validateExamInput({ ...validExam, duration: "0" }).error);

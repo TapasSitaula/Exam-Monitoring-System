@@ -51,6 +51,8 @@ const enrichResult = (result, examMap, possibleMarksMap) => {
   return {
     ...result.toObject(),
     examName: exam ? exam.examName : "Unknown Exam",
+    examType: exam?.examType || "mcq",
+    theoryQuestion: exam?.theoryQuestion || null,
     totalPossibleMarks,
     obtainedMarks,
   };
@@ -361,6 +363,74 @@ const getUserResults = asyncHandler(async (req, res) => {
   });
 });
 
+// @desc    Grade a submitted theory answer
+// @route   PUT /api/results/:resultId/grade-theory
+// @access  Private (Teacher or admin)
+const gradeTheoryResult = asyncHandler(async (req, res) => {
+  if (req.user.role !== "teacher" && req.user.role !== "admin") {
+    res.status(403);
+    throw new Error("Only teachers and administrators can grade theory answers.");
+  }
+
+  const { theoryMarks, examStatus, feedback = "" } = req.body;
+  const marks = Number(theoryMarks);
+  if (!Number.isFinite(marks) || marks < 0 || marks > 100) {
+    res.status(400);
+    throw new Error("Theory marks must be between 0 and 100.");
+  }
+  if (!["passed", "failed"].includes(examStatus)) {
+    res.status(400);
+    throw new Error("Choose pass or fail for the theory answer.");
+  }
+  if (typeof feedback !== "string" || feedback.trim().length > 2000) {
+    res.status(400);
+    throw new Error("Remark must be text no longer than 2000 characters.");
+  }
+
+  const result = await Result.findOne({
+    _id: req.params.resultId,
+    ...universityFilterFor(req.user),
+  });
+  if (!result) {
+    res.status(404);
+    throw new Error("Result not found.");
+  }
+  if (!result.submittedAt) {
+    res.status(409);
+    throw new Error("The student must submit the exam before it can be graded.");
+  }
+
+  const exam = await Exam.findOne({
+    examId: result.examId,
+    ...universityFilterFor(req.user),
+  });
+  if (
+    !exam ||
+    !["theory", "mixed"].includes(exam.examType) ||
+    !result.theoryAnswer?.trim() ||
+    !(await canAccessExamStudent(req.user, exam, result.userId))
+  ) {
+    res.status(404);
+    throw new Error("Theory answer not found in your assigned student sections.");
+  }
+
+  result.theoryMarks = marks;
+  result.theoryMaxMarks = 100;
+  result.totalMarks = marks;
+  result.percentage = marks;
+  result.examStatus = examStatus;
+  result.feedback = feedback.trim();
+  result.failureReason = examStatus === "failed" ? feedback.trim() : "";
+  result.gradedBy = req.user._id;
+  result.gradedAt = new Date();
+  await result.save();
+
+  res.status(200).json({
+    success: true,
+    data: result,
+  });
+});
+
 // @desc    Toggle showToStudent for a result
 // @route   PUT /api/results/:resultId/toggle-visibility
 // @access  Private (Teacher only)
@@ -532,4 +602,5 @@ export {
   toggleResultVisibility,
   publishExamResults,
   getAllResults,
+  gradeTheoryResult,
 };

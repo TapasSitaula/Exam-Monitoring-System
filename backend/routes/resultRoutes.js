@@ -8,6 +8,7 @@ import {
   toggleResultVisibility,
   getAllResults,
   publishExamResults,
+  gradeTheoryResult,
 } from "../controllers/resultController.js";
 
 const resultRoutes = express.Router();
@@ -28,6 +29,12 @@ resultRoutes.get("/results/exam/:examId", requireTeacherOrAdmin, getResultsByExa
 // Get results for current user
 resultRoutes.get("/results/user", getUserResults);
 resultRoutes.post("/results/exam/:examId/publish", requireTeacherOrAdmin, publishExamResults);
+
+resultRoutes.put(
+  "/results/:resultId/grade-theory",
+  requireTeacherOrAdmin,
+  gradeTheoryResult
+);
 
 // Toggle result visibility
 resultRoutes.put(

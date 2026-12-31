@@ -224,10 +224,174 @@ const PublishResultsPanel = () => {
   );
 };
 
+const TheoryAnswersPanel = () => {
+  const [answers, setAnswers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [savingId, setSavingId] = useState('');
+  const [drafts, setDrafts] = useState({});
+
+  const fetchAnswers = async () => {
+    try {
+      setLoading(true);
+      setError('');
+      const { data } = await axiosInstance.get('/api/users/results/all', { withCredentials: true });
+      const theoryResults = (data.data || []).filter((result) =>
+        result.submittedAt &&
+        (result.examType === 'theory' || result.examType === 'mixed') &&
+        Boolean(result.theoryAnswer?.trim()),
+      );
+      setAnswers(theoryResults);
+      setDrafts((current) => {
+        const next = { ...current };
+        theoryResults.forEach((result) => {
+          if (!next[result._id]) {
+            next[result._id] = {
+              theoryMarks: result.theoryMarks ?? '',
+              examStatus: result.examStatus === 'passed' || result.examStatus === 'failed'
+                ? result.examStatus
+                : '',
+              feedback: result.feedback || '',
+            };
+          }
+        });
+        return next;
+      });
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || 'Could not load theory answers.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchAnswers();
+  }, []);
+
+  const updateDraft = (resultId, field, value) => {
+    setDrafts((current) => ({
+      ...current,
+      [resultId]: { ...(current[resultId] || {}), [field]: value },
+    }));
+  };
+
+  const gradeAnswer = async (resultId) => {
+    const draft = drafts[resultId] || {};
+    if (draft.theoryMarks === '' || !['passed', 'failed'].includes(draft.examStatus)) {
+      toast.error('Enter theory marks and choose Pass or Fail.');
+      return;
+    }
+    try {
+      setSavingId(resultId);
+      await axiosInstance.put(
+        `/api/users/results/${resultId}/grade-theory`,
+        {
+          theoryMarks: Number(draft.theoryMarks),
+          examStatus: draft.examStatus,
+          feedback: draft.feedback || '',
+        },
+        { withCredentials: true },
+      );
+      toast.success('Theory answer graded.');
+      await fetchAnswers();
+    } catch (requestError) {
+      toast.error(requestError.response?.data?.message || 'Could not grade this theory answer.');
+    } finally {
+      setSavingId('');
+    }
+  };
+
+  return (
+    <DashboardCard
+      title="Theory answer grading"
+      subtitle="Submitted theory answers appear here for marks, remarks, and pass/fail grading."
+    >
+      {loading ? (
+        <CircularProgress size={24} />
+      ) : error ? (
+        <Alert severity="error">{error}</Alert>
+      ) : answers.length === 0 ? (
+        <Alert severity="info">No submitted theory answers are waiting for grading.</Alert>
+      ) : (
+        <Stack spacing={2}>
+          {answers.map((result) => {
+            const draft = drafts[result._id] || {};
+            return (
+              <Paper key={result._id} variant="outlined" sx={{ p: 2 }}>
+                <Stack spacing={2}>
+                  <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={1}>
+                    <Box>
+                      <Typography fontWeight={700}>{result.userId?.name || 'Student'}</Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        {result.examName}
+                      </Typography>
+                    </Box>
+                    <Typography variant="caption" color="text.secondary">
+                      Submitted {result.submittedAt ? new Date(result.submittedAt).toLocaleString() : '—'}
+                    </Typography>
+                  </Stack>
+                  {result.theoryQuestion?.question && (
+                    <Box>
+                      <Typography variant="subtitle2">Theory question</Typography>
+                      <Typography>{result.theoryQuestion.question}</Typography>
+                    </Box>
+                  )}
+                  <Box sx={{ p: 1.5, bgcolor: 'action.hover', borderRadius: 1 }}>
+                    <Typography variant="subtitle2" gutterBottom>Student answer</Typography>
+                    <Typography sx={{ whiteSpace: 'pre-wrap' }}>{result.theoryAnswer}</Typography>
+                  </Box>
+                  <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
+                    <TextField
+                      label="Marks (out of 100)"
+                      type="number"
+                      value={draft.theoryMarks ?? ''}
+                      onChange={(event) => updateDraft(result._id, 'theoryMarks', event.target.value)}
+                      inputProps={{ min: 0, max: 100, step: 0.5 }}
+                      sx={{ width: { xs: '100%', md: 180 } }}
+                    />
+                    <Select
+                      value={draft.examStatus || ''}
+                      displayEmpty
+                      onChange={(event) => updateDraft(result._id, 'examStatus', event.target.value)}
+                      sx={{ width: { xs: '100%', md: 180 } }}
+                    >
+                      <MenuItem value="">Choose result</MenuItem>
+                      <MenuItem value="passed">Pass</MenuItem>
+                      <MenuItem value="failed">Fail</MenuItem>
+                    </Select>
+                    <TextField
+                      label="Teacher remark"
+                      value={draft.feedback ?? ''}
+                      onChange={(event) => updateDraft(result._id, 'feedback', event.target.value)}
+                      multiline
+                      minRows={2}
+                      inputProps={{ maxLength: 2000 }}
+                      fullWidth
+                    />
+                    <Button
+                      variant="contained"
+                      onClick={() => gradeAnswer(result._id)}
+                      disabled={savingId === result._id}
+                      sx={{ alignSelf: 'flex-start', whiteSpace: 'nowrap' }}
+                    >
+                      {savingId === result._id ? 'Saving...' : 'Save grade'}
+                    </Button>
+                  </Stack>
+                </Stack>
+              </Paper>
+            );
+          })}
+        </Stack>
+      )}
+    </DashboardCard>
+  );
+};
+
 const ExamLogPage = () => {
   return (
     <PageContainer title="Exam Logs" description="Review proctoring violations recorded during exams">
       <LiveProgressPanel />
+      <TheoryAnswersPanel />
       <PublishResultsPanel />
       <DashboardCard title="Exam Logs" subtitle="Monitor cheating flags and captured screenshots per exam">
         <CheatingTable />
